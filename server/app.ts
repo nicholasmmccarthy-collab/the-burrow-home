@@ -651,6 +651,8 @@ const TYPES: Record<string, string> = {
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
+  // The wall's app manifest (client/public/manifest.webmanifest): Chrome installs it full screen.
+  '.webmanifest': 'application/manifest+json',
 };
 
 /**
