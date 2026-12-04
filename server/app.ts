@@ -376,7 +376,9 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
     }
     // The wall belongs to the house, not a guest surface: it wears the house season.
     const season = houseSeason(db, { userId: null, family: true, today });
-    return json({ today: today.toISOString(), tz: houseTimeZone(), season, branding: readBranding(), blocks });
+    // The home board's layout: the original board, or the 7-day week (BURROW_WALL_LAYOUT=week).
+    const layout = process.env.BURROW_WALL_LAYOUT?.trim().toLowerCase() === 'week' ? 'week' : 'classic';
+    return json({ today: today.toISOString(), tz: houseTimeZone(), season, branding: readBranding(), layout, blocks });
   }
 
   if (path.startsWith('/api/panel/m/')) {

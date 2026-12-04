@@ -1720,7 +1720,20 @@ export type GroceryPanelBlock = {
   needs: number;
   /** Lane D10's: the dinners set for today and the next 7 days, by day; a day with none is absent. */
   dinner?: GroceryDinner[];
+  /** The week layout's meals and shopping list (server/modules/grocery/mealie.ts); absent unless Mealie or demo applies. */
+  mealie?: MealieBlock;
 };
+export type MealDay = { day: string; lunch: string | null; dinner: string | null };
+export type MealieShoppingItem = { id: string; text: string; checked: boolean };
+export type MealieBlock = {
+  source: 'mealie' | 'demo';
+  /** Today and the next six days, in order. */
+  meals: MealDay[];
+  shopping: { list: string | null; items: MealieShoppingItem[]; total: number } | null;
+  stale: boolean;
+};
+/** The home board's layout: the original board, or the rolling 7-day week. */
+export type WallLayout = 'classic' | 'week';
 export type GroceryPanelState = {
   needs: number;
   items: GroceryPanelItem[];
@@ -3711,6 +3724,8 @@ export const api = {
       /** The house season; the wall follows a parent's switch on its next read. */
       season?: SeasonPayload;
       branding?: HouseBranding;
+      /** BURROW_WALL_LAYOUT: absent on an older server, which means the original board. */
+      layout?: WallLayout;
       blocks: {
         christmas?: ChristmasPanelBlock;
         scriptorium?: { people: PanelProgress[]; verse: { reference: string; text: string } | null };

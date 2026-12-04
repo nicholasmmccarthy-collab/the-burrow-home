@@ -12,6 +12,7 @@ import { wallPlacesOn, wallPlacesToday, WallPlacesShown, type WallPlaceId } from
 import { NoteSlip } from '../note/NoteSlip.tsx';
 import { DinnerLine } from '../dinner/DinnerLine.tsx';
 import { houseDay } from './header.ts';
+import { WeekHomeBoard } from '../week-home/WeekHomeBoard.tsx';
 import '../wall-places.css';
 
 /**
@@ -57,6 +58,26 @@ export function HomeBoard({
   pat: ReactNode;
   /** The places that are on: every lane's switch, unless a test names them. */
   places?: readonly WallPlaceId[];
+}) {
+  // BURROW_WALL_LAYOUT=week: the rolling seven-day board (week-home/), in its own component so its hooks stay its own.
+  if (panel?.layout === 'week') {
+    return <WeekHomeBoard panel={panel} now={now} lost={lost} onDoor={onDoor} onRing={onRing} onMemories={onMemories} onNote={onNote} under={under} pat={pat} places={places} />;
+  }
+  return <ClassicHomeBoard panel={panel} now={now} lost={lost} music={music} onDoor={onDoor} onRing={onRing} onMemories={onMemories} onNote={onNote} under={under} pat={pat} places={places} />;
+}
+
+function ClassicHomeBoard({ panel, now, lost, music, onDoor, onRing, onMemories, onNote, under, pat, places }: {
+  panel: WallPanel | null;
+  now: Date;
+  lost: string | null;
+  music: { busy: boolean; problem: string; onMedia: (entityId: string, action: 'play' | 'pause') => void };
+  onDoor: (door: WallDoor) => void;
+  onRing: (id: string) => void;
+  onMemories?: (src: string) => void;
+  onNote?: () => void;
+  under: boolean;
+  pat: ReactNode;
+  places: readonly WallPlaceId[];
 }) {
   const blocks = panel?.blocks;
   const turn = usePensieveTurn(wallSlides(blocks?.pensieve).length);
