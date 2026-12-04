@@ -7,11 +7,12 @@ import { MusicCard } from './MusicCard.tsx';
 import { TasksCard } from './TasksCard.tsx';
 import { PhotoCard } from './PhotoCard.tsx';
 import { VerseCard } from './VerseCard.tsx';
-import { Dock } from './Dock.tsx';
+import { Dock, HOUSE_DASH_SUB } from './Dock.tsx';
 import { wallPlacesOn, wallPlacesToday, WallPlacesShown, type WallPlaceId } from './places.ts';
 import { NoteSlip } from '../note/NoteSlip.tsx';
 import { DinnerLine } from '../dinner/DinnerLine.tsx';
 import { houseDay } from './header.ts';
+import { WeekHomeBoard } from '../week-home/WeekHomeBoard.tsx';
 import '../wall-places.css';
 
 /**
@@ -58,6 +59,26 @@ export function HomeBoard({
   /** The places that are on: every lane's switch, unless a test names them. */
   places?: readonly WallPlaceId[];
 }) {
+  // BURROW_WALL_LAYOUT=week: the rolling seven-day board (week-home/), in its own component so its hooks stay its own.
+  if (panel?.layout === 'week') {
+    return <WeekHomeBoard panel={panel} now={now} lost={lost} onDoor={onDoor} onRing={onRing} onMemories={onMemories} onNote={onNote} under={under} pat={pat} places={places} />;
+  }
+  return <ClassicHomeBoard panel={panel} now={now} lost={lost} music={music} onDoor={onDoor} onRing={onRing} onMemories={onMemories} onNote={onNote} under={under} pat={pat} places={places} />;
+}
+
+function ClassicHomeBoard({ panel, now, lost, music, onDoor, onRing, onMemories, onNote, under, pat, places }: {
+  panel: WallPanel | null;
+  now: Date;
+  lost: string | null;
+  music: { busy: boolean; problem: string; onMedia: (entityId: string, action: 'play' | 'pause') => void };
+  onDoor: (door: WallDoor) => void;
+  onRing: (id: string) => void;
+  onMemories?: (src: string) => void;
+  onNote?: () => void;
+  under: boolean;
+  pat: ReactNode;
+  places: readonly WallPlaceId[];
+}) {
   const blocks = panel?.blocks;
   const turn = usePensieveTurn(wallSlides(blocks?.pensieve).length);
   const day = houseDay(now);
@@ -73,7 +94,7 @@ export function HomeBoard({
       {shown.includes('note') ? <div className="wall-place" data-place="note"><NoteSlip note={blocks?.owlery?.note} onOpen={() => onNote?.()} /></div> : null}
       <PhotoCard block={blocks?.pensieve} index={turn} onOpen={onMemories} />
       <VerseCard verse={blocks?.scriptorium?.verse} bread={blocks?.devotions} />
-      <Dock onDoor={onDoor} pat={pat} />
+      <Dock onDoor={onDoor} pat={pat} houseSub={panel?.house_view === 'dash' ? HOUSE_DASH_SUB : undefined} />
     </div>
     </WallPlacesShown.Provider>
   );

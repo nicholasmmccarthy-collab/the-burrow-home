@@ -16,6 +16,7 @@ import { createWallAutoView, type WallAutoView } from './auto-view.ts';
 import { WallDayDoor } from './WallDayDoor.tsx';
 import { shareWallZone, WallFamily } from './WallFamily.tsx';
 import { WallHouse } from './WallHouse.tsx';
+import { WallHouseDash } from '../house-dash/WallHouseDash.tsx';
 import { WallNote } from '../note/WallNote.tsx';
 import { wallNoteUse } from '../note/use.ts';
 import '../wall-views.css';
@@ -44,6 +45,9 @@ export function WallViewHost({ view, panel: given, panelAsked = 0, houseAnswer, 
         <WallDayDoor panel={panel} onHome={onHome} onMemories={onMemories} />
       ) : view === 'family' ? (
         <WallFamily panel={panel} panelAsked={panelAsked} reload={reload} onHome={onHome} focusPerson={focusPerson} />
+      ) : given?.house_view === 'dash' ? (
+        // BURROW_HOUSE_VIEW=dash: a plain Home Assistant dashboard in place of the Map.
+        <WallHouseDash panel={given} onHome={onHome} />
       ) : (
         // THE HOUSE draws its own bar, so its Home wipes the Map's ink before the board returns (ISC-2).
         <WallHouse panel={panel} panelAsked={panelAsked} answer={houseAnswer} onHome={onHome} />

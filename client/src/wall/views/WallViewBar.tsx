@@ -34,6 +34,7 @@ export function WallViewBar({
   page,
   onPage,
   extra,
+  sub: subOverride,
 }: {
   door: WallDoor;
   onHome: () => void;
@@ -42,8 +43,11 @@ export function WallViewBar({
   onPage?: (id: string) => void;
   /** Controls a page puts in the bar between the door's name and its pages (THE DAY's months). */
   extra?: ReactNode;
+  /** A door's own words under its name when it differs from the default (the House dashboard). */
+  sub?: string;
 }) {
-  const { title, sub } = WALL_VIEW_TITLE[door];
+  const { title, sub: defaultSub } = WALL_VIEW_TITLE[door];
+  const sub = subOverride ?? defaultSub;
   return (
     <header className={extra ? 'wall-view-bar has-extra' : 'wall-view-bar'}>
       <button type="button" className="wall-home-btn" data-wall-home="" aria-label="Home: back to the board" onClick={onHome}>

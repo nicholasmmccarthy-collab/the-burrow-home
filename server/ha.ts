@@ -152,6 +152,10 @@ const ALLOWED_SERVICES = new Map<string, ReadonlySet<string>>([
   ['script', new Set(['turn_on'])],
   ['automation', new Set(['trigger'])],
   ['remote', new Set(['send_command'])],
+  // The House dashboard (modules/map/house-dash.ts): aircon target and mode, and
+  // locking only. Unlock is deliberately absent: the wall can secure the door, never open it.
+  ['climate', new Set(['set_temperature', 'set_hvac_mode'])],
+  ['lock', new Set(['lock'])],
 ]);
 
 function validServiceData(
@@ -188,6 +192,14 @@ function validServiceData(
   }
   if (domain === 'media_player' && service === 'volume_mute') {
     return keys.join() === 'is_volume_muted' && typeof data.is_volume_muted === 'boolean';
+  }
+  if (domain === 'climate' && service === 'set_temperature') {
+    return keys.join() === 'temperature' && typeof data.temperature === 'number'
+      && Number.isFinite(data.temperature) && data.temperature >= 5 && data.temperature <= 40;
+  }
+  if (domain === 'climate' && service === 'set_hvac_mode') {
+    return keys.join() === 'hvac_mode' && typeof data.hvac_mode === 'string'
+      && ['off', 'cool', 'heat', 'auto', 'heat_cool', 'dry', 'fan_only'].includes(data.hvac_mode);
   }
   if (domain === 'remote' && service === 'send_command') {
     return keys.join() === 'command' && typeof data.command === 'string'

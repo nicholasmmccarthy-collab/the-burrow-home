@@ -152,6 +152,7 @@ describe('F1 · opening (ISC-1 to ISC-4)', () => {
       'wall/kit/KitPicture.tsx': 'painted pictures the Burrow serves from /wall/kit/; no photo at all',
       'wall/views/WallHouse.tsx': 'a house camera\'s still from the Map\'s snapshot read (the card PanelMapView drew before the new Map); never a Pensieve memory',
       'wall/front/Masthead.tsx': 'the front page\'s title, the kit\'s painted masthead; no photo at all',
+      'wall/house-dash/WallHouseDash.tsx': 'the front doorbell camera\'s still from the House dashboard\'s camera read (BURROW_HOUSE_VIEW=dash); never a Pensieve memory',
       'wall/map/WallMapFloor.tsx': 'the Map floor\'s own drawing, /map/ink-f1.webp and ink-f2.webp, the house plan traced into flat ink (wall-map run ISA ISC-17); no photo at all',
     };
     expect(drawing).toEqual([...MEMORIES, ...Object.keys(NOT_MEMORIES)].sort());

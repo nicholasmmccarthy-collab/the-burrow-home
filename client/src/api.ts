@@ -1720,7 +1720,31 @@ export type GroceryPanelBlock = {
   needs: number;
   /** Lane D10's: the dinners set for today and the next 7 days, by day; a day with none is absent. */
   dinner?: GroceryDinner[];
+  /** The week layout's meals and shopping list (server/modules/grocery/mealie.ts); absent unless Mealie or demo applies. */
+  mealie?: MealieBlock;
 };
+export type MealDay = { day: string; lunch: string | null; dinner: string | null };
+export type MealieShoppingItem = { id: string; text: string; checked: boolean };
+export type MealieBlock = {
+  source: 'mealie' | 'demo';
+  /** Today and the next six days, in order. */
+  meals: MealDay[];
+  shopping: { list: string | null; items: MealieShoppingItem[]; total: number } | null;
+  stale: boolean;
+};
+export type HouseAircon = {
+  id: string; name: string; available: boolean; mode: string; action: string | null;
+  current: number | null; target: number | null; min: number; max: number; step: number;
+  modes: string[]; fan: string | null; since: string | null;
+};
+export type HouseDash = {
+  source: 'home-assistant' | 'demo' | 'none';
+  aircons: HouseAircon[];
+  lock: { id: string; name: string; state: string; since: string | null } | null;
+  doorbell: { camera: string | null; name: string; last_rang: string | null; rings_today: number | null } | null;
+};
+/** The home board's layout: the original board, or the rolling 7-day week. */
+export type WallLayout = 'classic' | 'week';
 export type GroceryPanelState = {
   needs: number;
   items: GroceryPanelItem[];
@@ -3683,6 +3707,15 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ entity_id, command }),
     }),
+  /** The House dashboard (server/modules/map/house-dash.ts; BURROW_HOUSE_VIEW=dash). */
+  panelHouse: () => call<HouseDash>('/api/panel/m/map/house'),
+  panelHouseAircon: (entity_id: string, change: { target?: number; mode?: string }) =>
+    call<{ ok: boolean; message?: string }>('/api/panel/m/map/house/aircon', {
+      method: 'POST',
+      body: JSON.stringify({ entity_id, ...change }),
+    }),
+  panelHouseLock: () =>
+    call<{ ok: boolean; message?: string }>('/api/panel/m/map/house/lock', { method: 'POST', body: '{}' }),
   /** The kitchen wall's music (run ISA burrow-wall-command-center F5): every room and everyone's hearted lists. */
   panelMusicState: () => call<WallMusicState>('/api/panel/m/music/state'),
   panelMusicControl: (room: string, action: WallMusicAction, value?: number) =>
@@ -3711,6 +3744,12 @@ export const api = {
       /** The house season; the wall follows a parent's switch on its next read. */
       season?: SeasonPayload;
       branding?: HouseBranding;
+      /** BURROW_WALL_LAYOUT: absent on an older server, which means the original board. */
+      layout?: WallLayout;
+      /** The house's IANA time zone (BURROW_TZ), which the server always sends. */
+      tz?: string;
+      /** BURROW_HOUSE_VIEW: the House door opens the Map, or the plain Home Assistant dashboard. */
+      house_view?: 'map' | 'dash';
       blocks: {
         christmas?: ChristmasPanelBlock;
         scriptorium?: { people: PanelProgress[]; verse: { reference: string; text: string } | null };
