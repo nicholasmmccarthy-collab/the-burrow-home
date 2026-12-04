@@ -14,6 +14,7 @@ function seasonFromDocument(): SeasonPayload {
 import { WALL_H, WALL_W, type WallDoor, type WallPanel, type WallView, type WallViewHostProps } from './contract.ts';
 import { HomeBoard } from './home/HomeBoard.tsx';
 import { CLOCK_TICK_MS, houseDay, houseLostLine } from './home/header.ts';
+import { DoorbellLayer } from './house-dash/DoorbellLayer.tsx';
 import { createPanelReader, todaysPanel } from './home/reader.ts';
 import { buildMark, createFreshWatch, documentBuildMark, FRESH_REQUEST_MS, type FreshReloaded } from './home/fresh.ts';
 import { WallViewHost, useWallAutoView } from './views/WallViewHost.tsx';
@@ -364,6 +365,8 @@ function WallStage() {
         {/* What Pat just added by voice, with Undo (lane H, H3): read with the panel the moment her turn ends. Its z-index
             (108) sets it over Pat (50) and under the timers' cards (110, 120), so it mounts here and the timers' layer stays last. */}
         <VoiceUndoLayer panel={panel} reload={reload} />
+        {/* The doorbell (BURROW_HOUSE_VIEW=dash): over every view (z-index 105), under Pat and the timers. */}
+        {panel?.house_view === 'dash' ? <DoorbellLayer tz={panel.tz} /> : null}
         {memories && <WallMemories opened={memories.opened} slides={memories.slides} onClose={closeMemories} />}
         <PatLayer />
         <TimersLayer home={view === 'home'} />

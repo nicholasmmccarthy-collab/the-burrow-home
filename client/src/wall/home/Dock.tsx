@@ -12,7 +12,9 @@ const ICONS: Record<WallDoor, ReactNode> = {
  * The third is Pat's own button, which the pat lane draws; the dock gives it
  * its slot and its wider share of the row.
  */
-export function Dock({ onDoor, pat }: { onDoor: (door: WallDoor) => void; pat: ReactNode }) {
+export const HOUSE_DASH_SUB = 'front door · air con';
+
+export function Dock({ onDoor, pat, houseSub }: { onDoor: (door: WallDoor) => void; pat: ReactNode; houseSub?: string }) {
   return (
     <nav className="wall-dock" data-wall-card="dock" aria-label="The wall's doors">
       {WALL_DOCK.map((door) => door.id === 'pat'
@@ -21,7 +23,7 @@ export function Dock({ onDoor, pat }: { onDoor: (door: WallDoor) => void; pat: R
           <div key={door.id} className="wall-door-slot">
             <button type="button" className="wall-door" data-wall-door={door.id} onClick={() => onDoor(door.id)}>
               {ICONS[door.id]}
-              <span className="wall-door-words"><b>{door.label}</b><span>{door.sub}</span></span>
+              <span className="wall-door-words"><b>{door.label}</b><span>{door.id === 'house' && houseSub ? houseSub : door.sub}</span></span>
             </button>
           </div>
         ))}

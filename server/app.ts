@@ -378,7 +378,9 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
     const season = houseSeason(db, { userId: null, family: true, today });
     // The home board's layout: the original board, or the 7-day week (BURROW_WALL_LAYOUT=week).
     const layout = process.env.BURROW_WALL_LAYOUT?.trim().toLowerCase() === 'week' ? 'week' : 'classic';
-    return json({ today: today.toISOString(), tz: houseTimeZone(), season, branding: readBranding(), layout, blocks });
+    // The House door: the Marauder's Map, or the plain Home Assistant dashboard (BURROW_HOUSE_VIEW=dash).
+    const house_view = process.env.BURROW_HOUSE_VIEW?.trim().toLowerCase() === 'dash' ? 'dash' : 'map';
+    return json({ today: today.toISOString(), tz: houseTimeZone(), season, branding: readBranding(), layout, house_view, blocks });
   }
 
   if (path.startsWith('/api/panel/m/')) {
