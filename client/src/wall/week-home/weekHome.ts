@@ -6,9 +6,10 @@
 import type { CalendarEvent, GroceryDinner, MealDay } from '../../api.ts';
 import { addDays, compactClock } from '../views/month.ts';
 
-/** A column holds three two-line events and a "+N more" line inside the card's 600px (no scroll). */
-export const WEEK_HOME_EVENTS_PER_DAY = 3;
-export const WEEK_HOME_SHOPPING_ROWS = 10;
+/** A column holds four two-line events and a "+N more" line inside the card's 657px (no scroll). */
+export const WEEK_HOME_EVENTS_PER_DAY = 4;
+/** Two columns of seven rows down to the dock; past that, twelve and a "+N more" line. */
+export const WEEK_HOME_SHOPPING_ROWS = 14;
 
 const DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] as const;
 

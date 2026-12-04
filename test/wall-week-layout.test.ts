@@ -129,7 +129,7 @@ describe('the rolling week', () => {
     expect(rollingDays('2026-12-28')).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
   });
 
-  test('all-day first, long events read "All day" after their first day, and a day keeps three', () => {
+  test('all-day first, long events read "All day" after their first day, and a day keeps four', () => {
     const events = [
       ev('late', ['2026-12-04'], { start: '2026-12-04T18:00:00Z', start_label: '6:00 PM' }),
       ev('camp', ['2026-12-03', '2026-12-04']),
@@ -139,8 +139,8 @@ describe('the rolling week', () => {
     const on = eventsOn(events, '2026-12-04');
     expect(on.events[0]!.title).toBe('holiday');
     expect(on.events.find((event) => event.id === 'camp')!.time).toBe('All day');
-    expect(on.events).toHaveLength(3);
-    expect(on.more).toBe(4);
+    expect(on.events).toHaveLength(4);
+    expect(on.more).toBe(3);
     const timed = eventsOn([ev('lesson', ['2026-12-04'], { start_date: null as unknown as string, start_label: '3:30 PM' })], '2026-12-04');
     expect(timed.events[0]!.time).toBe('3:30 PM');
   });
