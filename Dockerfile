@@ -2,6 +2,13 @@ FROM oven/bun:1
 
 WORKDIR /app
 
+# ffmpeg makes each Live Photo's moving half into a short silent H.264 loop
+# for the wall (server/modules/pensieve/motion.ts). Installed but off until
+# BURROW_FFMPEG=/usr/bin/ffmpeg is set in .env.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
+
 COPY package.json bun.lock* ./
 RUN bun install --frozen-lockfile
 
