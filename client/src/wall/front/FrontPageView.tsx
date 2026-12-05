@@ -234,7 +234,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
   const rings = board ? taskRings(board) : [];
   const headline = (
     <div className="wall-front-hl">
-      <span className="wall-front-headline">{lead ? leadHeadline(lead.shown.slide.year, now) : 'No Live Photos Today'}</span>
+      <span className="wall-front-headline">{lead ? leadHeadline(lead.shown.slide.year, now, blocks?.pensieve?.mode === 'random') : 'No Live Photos Today'}</span>
       {lead ? <span className="wall-front-byline">from the family album</span> : null}
     </div>
   );

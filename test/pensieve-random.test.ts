@@ -1,0 +1,79 @@
+/**
+ * The random photo mode (BURROW_PENSIEVE_MODE=random): a random handful from
+ * the whole library, stored in the day's shape, captioned by its own dates,
+ * and on the front page stills fill in behind too few Live Photos. The default
+ * (on this day) is unchanged. Every photo here is made up.
+ */
+import { describe, expect, test } from 'bun:test';
+import { pensieveMode, randomPayload, RANDOM_SIZE } from '../server/modules/pensieve/sync.ts';
+import type { StoredItem } from '../server/modules/pensieve/items.ts';
+import { leadCaption, leadHeadline, leadOrder, LEAD_FILL } from '../client/src/wall/front/front.ts';
+import { photoCard } from '../client/src/wall/home/photo.ts';
+import type { PensievePanelBlock, PensieveSlide } from '../client/src/api.ts';
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const item = (n: number, takenAt: string, extra: Partial<StoredItem> = {}): StoredItem => ({
+  id: id(n), kind: 'image', year: Number(takenAt.slice(0, 4)), takenAt, people: [], place: null, durationSec: null, w: 4, h: 3, ...extra,
+});
+
+describe('the mode', () => {
+  test('random only when asked; on this day otherwise', () => {
+    expect(pensieveMode({})).toBe('today');
+    expect(pensieveMode({ BURROW_PENSIEVE_MODE: 'today' })).toBe('today');
+    expect(pensieveMode({ BURROW_PENSIEVE_MODE: ' Random ' })).toBe('random');
+    expect(RANDOM_SIZE).toBeGreaterThanOrEqual(100);
+  });
+
+  test('a random answer is laid out by year, newest first, stills and Live Photos kept, videos and the future dropped', () => {
+    const payload = randomPayload([
+      item(1, '2019-03-02T10:00:00'),
+      item(2, '2023-07-14T09:00:00', { livePhotoVideoId: id(90) }),
+      item(3, '2019-11-30T18:00:00'),
+      item(4, '2021-01-01T00:00:00', { kind: 'video', durationSec: 5 }),
+      item(5, '2031-01-01T00:00:00'),
+    ], [{ year: 2023, count: 10 }], 2026);
+    expect(payload.years.map((year) => year.year)).toEqual([2023, 2019]);
+    expect(payload.years[0]!.live?.map((entry) => entry.id)).toEqual([id(2)]);
+    expect(payload.years[1]!.count).toBe(2);
+    expect(payload.total).toBe(3);
+    expect(payload.library).toEqual([{ year: 2023, count: 10 }]);
+  });
+});
+
+describe('the wall in random mode', () => {
+  const slide = (n: number, year: number, taken?: string): PensieveSlide => ({
+    year, ago: 'x', people: [], place: 'Como', src: `/api/panel/m/pensieve/asset/${id(n)}/preview`, ...(taken ? { taken } : {}),
+  });
+  const now = new Date('2026-12-05T04:00:00Z');
+
+  test('headline drops "today" only in random mode', () => {
+    expect(leadHeadline(2019, now)).toMatch(/Years Ago Today$/);
+    expect(leadHeadline(2019, now, true)).toMatch(/Years Ago$/);
+    expect(leadHeadline(2025, now, true)).toBe('One Year Ago');
+  });
+
+  test("the caption uses the photo's own date when the server sends it", () => {
+    expect(leadCaption(slide(1, 2019, '2019-03-02'), now).when).toContain('March 2, 2019');
+    expect(leadCaption(slide(1, 2019), now).when).not.toContain('March');
+  });
+
+  test('stills fill the front page behind too few Live Photos only when the server says so', () => {
+    const slides = Array.from({ length: 20 }, (_, n) => slide(n + 1, 2020));
+    const live = [{ src: slides[3]!.src, motion: `/api/panel/m/pensieve/motion/${id(4)}` }];
+    const rest = { from: '21:00', to: '06:00' };
+    expect(leadOrder(slides, { rest, live: [] })).toEqual([]);
+    const filled = leadOrder(slides, { rest, live, stills: true });
+    expect(filled).toHaveLength(LEAD_FILL);
+    expect(filled[0]).toEqual({ slide: slides[3], motion: live[0]!.motion });
+    expect(filled.slice(1).every((entry) => entry.motion === null)).toBe(true);
+    expect(new Set(filled.map((entry) => entry.slide.src)).size).toBe(LEAD_FILL);
+  });
+
+  test('the photo card says where the photo is from, not "on this day"', () => {
+    const block: PensievePanelBlock = { status: 'ok', asOf: '2026-12-05T03:00:00Z', slides: [slide(1, 2019)], mode: 'random' } as PensievePanelBlock;
+    const view = photoCard(block, 0);
+    expect(view.kind === 'photo' && view.caption).toBe('From 2019');
+    const today = photoCard({ ...block, mode: undefined }, 0);
+    expect(today.kind === 'photo' && today.caption).toBe('On this day, 2019');
+  });
+});

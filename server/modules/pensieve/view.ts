@@ -13,13 +13,14 @@ import { dayOf, tz } from '../calendar/time.ts';
 import { immichConfig, searchMetadata, searchMetadataPage, searchSmart, type ImmichConfig } from './immich.ts';
 import { agoWords, rankImages, renderItem, storedItems, uuid, type PensieveItem, type PensieveStatus, type StoredItem } from './items.ts';
 import { familyPerson, mappedNames, mappedUsers, mappingRows } from './mapping.ts';
-import { pullDay, statusOf, storedPeople, storedToday, yearWindow, type LibraryYear } from './sync.ts';
+import { pensieveMode, pullDay, statusOf, storedPeople, storedToday, yearWindow, type LibraryYear } from './sync.ts';
 import { demoPensieveStoredView, isPensieveDemo } from '../../demo/index.ts';
 
 export type PensieveYear = { year: number; ago: string; count: number; videos: number; items: PensieveItem[] };
 export type PensieveToday = { status: PensieveStatus; asOf: string | null; date: string; total: number; years: PensieveYear[] };
 export type PensievePerson = { id: string; name: string; immichName: string; userId: string | null; face: string };
-export type PensieveSlide = { year: number; ago: string; people: string[]; place: string | null; src: string };
+/** `taken` is the photo's own date (YYYY-MM-DD), for captions in the random mode. */
+export type PensieveSlide = { year: number; ago: string; people: string[]; place: string | null; src: string; taken?: string };
 /** Every year the library holds, newest first; `first` and `last` are its oldest and newest (C42). */
 export type PensieveLibrary = { status: PensieveStatus; asOf: string | null; first: number | null; last: number | null; years: LibraryYear[] };
 /** One page of one year, newest first (C42). */
@@ -199,6 +200,7 @@ export async function dayView(db: DB, rawYear: unknown, at: number, viewerId: st
  * year at a time newest first so the wall moves across the years quickly.
  */
 function slidesFromStored(stored: StoredView, names: ReadonlyMap<string, string>): { slides: PensieveSlide[]; ids: Set<string> } {
+  const random = pensieveMode() === 'random';
   // The wall is for the family: when any of today's photos has a named person,
   // only those go up (C41). A day with none falls back to its other photos.
   // "Named" is whom Immich names in the photo, as the family's own page shows
@@ -216,7 +218,7 @@ function slidesFromStored(stored: StoredView, names: ReadonlyMap<string, string>
     for (const { year, images } of perYear) {
       const image = images[round];
       if (!image || slides.length >= MAX_SLIDES) continue;
-      slides.push({ year: year.year, ago: year.ago, people: wallPeople(image, names), place: image.place, src: `${WALL_MOUNT}/asset/${image.id}/preview` });
+      slides.push({ year: year.year, ago: year.ago, people: wallPeople(image, names), place: image.place, src: `${WALL_MOUNT}/asset/${image.id}/preview`, ...(random && image.takenAt ? { taken: image.takenAt.slice(0, 10) } : {}) });
       ids.add(image.id);
     }
   }
@@ -224,6 +226,7 @@ function slidesFromStored(stored: StoredView, names: ReadonlyMap<string, string>
 }
 
 function liveSlidesFromStored(stored: StoredView, names: ReadonlyMap<string, string>): { slides: PensieveSlide[]; ids: Set<string> } {
+  const random = pensieveMode() === 'random';
   const rawPerYear = stored.years.map((year) => ({
     year,
     candidates: (year.live ?? year.items.filter((item) => item.kind === 'image' && Boolean(item.livePhotoVideoId)))
@@ -244,7 +247,7 @@ function liveSlidesFromStored(stored: StoredView, names: ReadonlyMap<string, str
       if (!image) continue;
       progressed = true;
       if (ids.has(image.id) || slides.length >= MAX_SLIDES) continue;
-      slides.push({ year: year.year, ago: year.ago, people: wallPeople(image, names), place: image.place, src: `${WALL_MOUNT}/asset/${image.id}/preview` });
+      slides.push({ year: year.year, ago: year.ago, people: wallPeople(image, names), place: image.place, src: `${WALL_MOUNT}/asset/${image.id}/preview`, ...(random && image.takenAt ? { taken: image.takenAt.slice(0, 10) } : {}) });
       ids.add(image.id);
     }
     if (!progressed) break;
@@ -537,7 +540,7 @@ export function wallImageIds(db: DB): Set<string> {
 
 export function panelView(db: DB, at: number) {
   const { asOf, slides } = slidesView(db);
-  return { status: statusOf(asOf, at), asOf, slides };
+  return { status: statusOf(asOf, at), asOf, slides, ...(pensieveMode() === 'random' ? { mode: 'random' as const } : {}) };
 }
 
 /** Named, unhidden people as the family sees them, mapping applied. */

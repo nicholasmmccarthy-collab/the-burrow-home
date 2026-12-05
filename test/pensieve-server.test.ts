@@ -191,18 +191,18 @@ describe('F1 · the Immich door (C9, C10, C11)', () => {
     for (const { f, src } of files) if (f !== 'immich.ts') expect(/process\.env\.BURROW_IMMICH/.test(src), f).toBe(false);
   });
 
-  test('C10: immich.ts names only GET, plus POST to the two search paths, and only the verified paths', () => {
+  test('C10: immich.ts names only GET, plus POST to the three read-only search paths, and only the verified paths', () => {
     const immich = readFileSync(join(dir, 'immich.ts'), 'utf8');
     const methods = [...immich.matchAll(/method: '([A-Z]+)'/g)].map((m) => m[1]);
     expect(methods.length).toBeGreaterThan(5);
     expect([...new Set(methods)].sort()).toEqual(['GET', 'POST']);
-    expect(immich).toContain("type SearchPath = '/search/metadata' | '/search/smart';");
+    expect(immich).toContain("type SearchPath = '/search/metadata' | '/search/smart' | '/search/random';");
     expect(immich).toMatch(/\| \{ method: 'POST'; path: SearchPath; body: unknown \}/);
-    for (const m of immich.matchAll(/method: 'POST', path: '([^']+)'/g)) expect(['/search/metadata', '/search/smart']).toContain(m[1]!);
+    for (const m of immich.matchAll(/method: 'POST', path: '([^']+)'/g)) expect(['/search/metadata', '/search/smart', '/search/random']).toContain(m[1]!);
     const paths = [...immich.matchAll(/path: [`']([^`']+)[`']/g), ...immich.matchAll(/readImage\(cfg, `([^`]+)`/g)].map((m) => m[1]!);
     expect(paths.length).toBeGreaterThanOrEqual(8);
     const allowed = [
-      /^\/timeline\/buckets\?size=MONTH$/, /^\/search\/metadata$/, /^\/search\/smart$/, /^\/people\?withHidden=false&size=\d+$/,
+      /^\/timeline\/buckets\?size=MONTH$/, /^\/search\/metadata$/, /^\/search\/smart$/, /^\/search\/random$/, /^\/people\?withHidden=false&size=\d+$/,
       /^\/people\/\$\{id\}\/thumbnail$/, /^\/assets\/\$\{id\}$/, /^\/assets\/\$\{id\}\/thumbnail\?size=\$\{size\}$/, /^\/assets\/\$\{id\}\/video\/playback$/,
     ];
     for (const path of paths) expect(allowed.some((re) => re.test(path)), path).toBe(true);

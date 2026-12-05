@@ -14,7 +14,7 @@
 
 import type { DB } from '../../db.ts';
 import { dayOf, shiftDay, startOfDay, tz } from '../calendar/time.ts';
-import { ImmichError, immichConfig, listPeople, searchMetadataAll, timelineBuckets, type ImmichConfig, type TimelineBucket } from './immich.ts';
+import { ImmichError, immichConfig, listPeople, searchMetadataAll, timelineBuckets, type ImmichConfig, type TimelineBucket, searchRandom } from './immich.ts';
 import { assetPeople, rankImages, rankYear, storedItems, type PensieveStatus, type StoredItem, type StoredPerson } from './items.ts';
 import { sweepOrphans } from './cache.ts';
 import { isPensieveDemo } from '../../demo/index.ts';
@@ -208,6 +208,53 @@ export async function pullToday(cfg: ImmichConfig, day: string, zone = tz(), sig
   return { total: kept.reduce((sum, year) => sum + year.count, 0), years: kept, library: libraryYears(buckets, thisYear) };
 }
 
+/**
+ * Which photos the wall shows: `today` (on this day in earlier years, the
+ * default) or `random` (a fresh random handful from the whole library each
+ * sync), from BURROW_PENSIEVE_MODE.
+ */
+export type PensieveMode = 'today' | 'random';
+export function pensieveMode(env: Record<string, string | undefined> = process.env): PensieveMode {
+  return env.BURROW_PENSIEVE_MODE?.trim().toLowerCase() === 'random' ? 'random' : 'today';
+}
+
+/** How many photos one random sync asks for: enough that the Live Photos among them fill the screen saver. */
+export const RANDOM_SIZE = 250;
+
+/** A random answer laid out like a day's: one entry per year, newest first, ranked the same way. */
+export function randomPayload(items: readonly StoredItem[], library: LibraryYear[], thisYear: number): TodayPayload {
+  const byYear = new Map<number, StoredItem[]>();
+  for (const item of items) {
+    if (item.kind !== 'image' || item.year <= 1900 || item.year > thisYear) continue;
+    const list = byYear.get(item.year) ?? [];
+    list.push(item);
+    byYear.set(item.year, list);
+  }
+  const years: StoredYear[] = [...byYear].sort((a, b) => b[0] - a[0]).map(([year, list]) => {
+    const live = rankImages(list.filter((item) => Boolean(item.livePhotoVideoId))).slice(0, 24);
+    return { year, count: list.length, videos: 0, items: rankYear(list), ...(live.length ? { live } : {}) };
+  });
+  return { total: years.reduce((sum, year) => sum + year.count, 0), years, library };
+}
+
+/**
+ * A random handful of photos from the whole library (BURROW_PENSIEVE_MODE=random),
+ * stored in the same shape as a day's so every wall surface reads it unchanged.
+ * An Immich that refuses the fuller ask is asked again with the size alone.
+ */
+export async function pullRandom(cfg: ImmichConfig, day: string, signal?: AbortSignal): Promise<TodayPayload> {
+  const thisYear = Number(day.slice(0, 4));
+  const buckets = await timelineBuckets(cfg, signal);
+  let raw: unknown[];
+  try {
+    raw = await searchRandom(cfg, { size: RANDOM_SIZE, type: 'IMAGE', withExif: true, withPeople: true }, signal);
+  } catch (error) {
+    if (!(error instanceof ImmichError) || error.status !== 400) throw error;
+    raw = await searchRandom(cfg, { size: RANDOM_SIZE }, signal);
+  }
+  return randomPayload(storedItems(raw), libraryYears(buckets, thisYear), thisYear);
+}
+
 /** Named, unhidden people, in Immich's own order. */
 export async function pullPeople(cfg: ImmichConfig, signal?: AbortSignal): Promise<StoredPerson[]> {
   return assetPeople(await listPeople(cfg, signal));
@@ -245,7 +292,7 @@ export function syncPensieve(db: DB, at = Date.now()): Promise<SyncOutcome> {
       recordFailure(db, 'people', error, at);
     }
     try {
-      const payload = await pullToday(cfg, day);
+      const payload = pensieveMode() === 'random' ? await pullRandom(cfg, day) : await pullToday(cfg, day);
       recordGood(db, 'today', day, payload, at);
       return error
         ? { result: 'failed', day, years: payload.years.length, total: payload.total, error }

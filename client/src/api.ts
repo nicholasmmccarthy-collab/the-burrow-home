@@ -2157,7 +2157,8 @@ export type PensieveWidget = {
   years: { year: number; ago: string; item: PensieveItem }[];
 };
 /** The kitchen wall: images only, each `src` a panel route for today's set. */
-export type PensieveSlide = { year: number; ago: string; people: string[]; place: string | null; src: string };
+/** `taken` is the photo's own date (YYYY-MM-DD), sent by servers that have the random photo mode. */
+export type PensieveSlide = { year: number; ago: string; people: string[]; place: string | null; src: string; taken?: string };
 /**
  * One family member wherever the wall shows a person (run ISA wall-kit F1, ISC-10, ISC-12):
  * `names` are the first name and the nicknames a parent listed, `face` a wall route to their photo or null for the letter.
@@ -2167,11 +2168,13 @@ export type WallPerson = { id: string; name: string; names: string[]; face: stri
  * The Daily Burrow's settings (F5, ISC-49, ISC-113, ISC-154): the night hours as HH:MM in the house's zone,
  * and which of today's slides move, each with its wall-only motion route.
  */
-export type PensieveFront = { rest: { from: string; to: string }; live: { src: string; motion: string; slide?: PensieveSlide }[] };
+export type PensieveFront = { rest: { from: string; to: string }; live: { src: string; motion: string; slide?: PensieveSlide }[]; /** The random photo mode: stills fill in behind too few Live Photos. */ stills?: true };
 export type PensievePanelBlock = {
   status: PensieveStatus;
   asOf: string | null;
   slides: PensieveSlide[];
+  /** BURROW_PENSIEVE_MODE: on this day (the default, also when absent) or a random handful from the whole library. */
+  mode?: 'today' | 'random';
   /** Lane C's: the eight family members in family order. */
   people?: WallPerson[];
   /** Lane F's. */
