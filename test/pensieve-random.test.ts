@@ -77,3 +77,26 @@ describe('the wall in random mode', () => {
     expect(today.kind === 'photo' && today.caption).toBe('On this day, 2019');
   });
 });
+
+describe('the front page calendar', () => {
+  test('a feed the house never set up does not hide a healthy family calendar', async () => {
+    const { calendarHeard } = await import('../client/src/wall/front/front.ts');
+    const { houseDay } = await import('../client/src/wall/home/header.ts');
+    const now = new Date('2026-12-05T04:00:00Z');
+    const feed = (id: string, state: string, stale: boolean) => ({ id, label: id, person: null, state, account_email: null, last_synced_at: null, last_error: null, stale });
+    const view = (feeds: ReturnType<typeof feed>[]) => ({ date: houseDay(now), stale: true, synced_at: null, feeds }) as never;
+    expect(calendarHeard(view([feed('family', 'connected', false), feed('work', 'not_connected', true)]), now)).toBe(true);
+    expect(calendarHeard(view([feed('family', 'connected', true), feed('work', 'not_connected', true)]), now)).toBe(false);
+    expect(calendarHeard(view([feed('family', 'connected', false), feed('work', 'error', true)]), now)).toBe(false);
+    expect(calendarHeard(view([feed('family', 'not_connected', true), feed('work', 'not_connected', true)]), now)).toBe(false);
+  });
+});
+
+test('an overall stale view with no feed to blame still holds the calendar', async () => {
+  const { calendarHeard } = await import('../client/src/wall/front/front.ts');
+  const { houseDay } = await import('../client/src/wall/home/header.ts');
+  const now = new Date('2026-12-05T04:00:00Z');
+  const family = { id: 'family', label: 'Family', person: null, state: 'connected', account_email: null, last_synced_at: null, last_error: null, stale: false };
+  expect(calendarHeard({ date: houseDay(now), stale: true, synced_at: null, feeds: [family] } as never, now)).toBe(false);
+  expect(calendarHeard({ date: houseDay(now), stale: false, synced_at: null, feeds: [family] } as never, now)).toBe(true);
+});

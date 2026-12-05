@@ -296,11 +296,21 @@ export function aheadHeadline(count: number): string {
   return count === 1 ? 'One More Thing Today' : `${title(countWords(count))} More Things Today`;
 }
 
-/** Whether the calendar's news can be printed as today's: it is here, it is today's, and every feed is in step. */
+/**
+ * Whether the calendar's news can be printed as today's: it is here, it is
+ * today's, and every feed the house actually set up is in step. The view's own
+ * `stale` counts too, except when the only stale feeds are ones the house never
+ * set up (a house with no work calendar has one, `not_connected` and so stale
+ * for ever), which would otherwise keep a healthy family calendar off the page.
+ */
 export function calendarHeard(calendar: CalendarDayView | null | undefined, now: Date): boolean {
   if (!calendar || calendar.date !== houseDay(now)) return false;
-  const wired = (calendar.feeds ?? []).filter((feed) => feed.state !== 'not_connected');
-  return wired.length > 0 && !calendar.stale && wired.every((feed) => feed.state === 'connected' && !feed.stale);
+  const feeds = calendar.feeds ?? [];
+  const wired = feeds.filter((feed) => feed.state !== 'not_connected');
+  const staleFeeds = feeds.filter((feed) => feed.stale);
+  const onlyUnwiredStale = staleFeeds.length > 0 && staleFeeds.every((feed) => feed.state === 'not_connected');
+  const viewStale = calendar.stale && !onlyUnwiredStale;
+  return wired.length > 0 && !viewStale && wired.every((feed) => feed.state === 'connected' && !feed.stale);
 }
 
 /** When the calendar was last heard from, in the house's clock, or null. */
