@@ -288,7 +288,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
             {timers ? <StopOrHeadline running={timers} headline={headline} kit={kit} /> : <LiveStopOrHeadline headline={headline} kit={kit} />}
 
             {lead ? (
-              <LeadPhoto shown={lead.shown} coming={lead.coming} held={motionHeld} onOpen={onOpen} onClipFailed={onClipFailed} />
+              <LeadPhoto shown={lead.shown} coming={lead.coming} held={motionHeld} whole={blocks?.pensieve?.mode === 'random'} onOpen={onOpen} onClipFailed={onClipFailed} />
             ) : (
               <div className="wall-front-nophoto" data-front-nophoto="">
                 <p>No Live Photos from this day in earlier years</p>

@@ -104,6 +104,12 @@
    frame, so the still shows through every moment it has none; it fades in on that frame and then loops without
    end (the Burrow makes it forward then backward, so the wrap never jumps); it takes no pointer, so every tap reaches the button */
 .wall-front-clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; opacity: 0; pointer-events: none; }
+/* Random photo mode (data-fit="whole"): any photograph, portrait or landscape, shows whole on the ink, never cropped;
+   the drift is gentler so the edges stay in the frame */
+.wall-front-lead[data-fit="whole"] .wall-front-plate img,
+.wall-front-lead[data-fit="whole"] .wall-front-clip { object-fit: contain; object-position: 50% 50%; }
+.wall-front-lead[data-fit="whole"] .wall-front-drift { inset: 0; animation-name: wall-front-drift-whole; }
+@keyframes wall-front-drift-whole { from { transform: scale(1); } to { transform: scale(1.03); } }
 .wall-front-clip[data-front-clip-phase="playing"] { opacity: 1; animation: wall-front-clip-in .35s ease both; }
 @keyframes wall-front-clip-in { from { opacity: 0; } to { opacity: 1; } }
 /* newsprint over the photograph: a fine dot screen and a darkened edge, so it sits on the paper */

@@ -5,6 +5,8 @@
  * (on this day) is unchanged. Every photo here is made up.
  */
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pensieveMode, randomPayload, RANDOM_SIZE } from '../server/modules/pensieve/sync.ts';
 import type { StoredItem } from '../server/modules/pensieve/items.ts';
 import { leadCaption, leadHeadline, leadOrder, LEAD_FILL } from '../client/src/wall/front/front.ts';
@@ -99,4 +101,15 @@ test('an overall stale view with no feed to blame still holds the calendar', asy
   const family = { id: 'family', label: 'Family', person: null, state: 'connected', account_email: null, last_synced_at: null, last_error: null, stale: false };
   expect(calendarHeard({ date: houseDay(now), stale: true, synced_at: null, feeds: [family] } as never, now)).toBe(false);
   expect(calendarHeard({ date: houseDay(now), stale: false, synced_at: null, feeds: [family] } as never, now)).toBe(true);
+});
+
+describe('random mode shows each photograph whole on the screen saver', () => {
+  test('the lead is marked whole only in random mode, and whole means contain, not cover', () => {
+    const view = readFileSync(join(import.meta.dir, '../client/src/wall/front/FrontPageView.tsx'), 'utf8');
+    expect(view).toContain("whole={blocks?.pensieve?.mode === 'random'}");
+    const lead = readFileSync(join(import.meta.dir, '../client/src/wall/front/LeadPhoto.tsx'), 'utf8');
+    expect(lead).toContain("data-fit={whole ? 'whole' : undefined}");
+    const css = readFileSync(join(import.meta.dir, '../client/src/wall/front/wall-front.css'), 'utf8');
+    expect(css).toMatch(/\.wall-front-lead\[data-fit="whole"\] \.wall-front-plate img,\s*\.wall-front-lead\[data-fit="whole"\] \.wall-front-clip \{ object-fit: contain;/);
+  });
 });
