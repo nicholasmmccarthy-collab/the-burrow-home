@@ -1,3 +1,4 @@
+import { mealieWanted } from './modules/grocery/mealie.ts';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { ankiMark } from './modules/scriptorium/anki-state.ts';
 import { studySwitched } from './modules/scriptorium/study/state.ts';
@@ -380,7 +381,9 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
     const layout = process.env.BURROW_WALL_LAYOUT?.trim().toLowerCase() === 'week' ? 'week' : 'classic';
     // The House door: the Marauder's Map, or the plain Home Assistant dashboard (BURROW_HOUSE_VIEW=dash).
     const house_view = process.env.BURROW_HOUSE_VIEW?.trim().toLowerCase() === 'dash' ? 'dash' : 'map';
-    return json({ today: today.toISOString(), tz: houseTimeZone(), season, branding: readBranding(), layout, house_view, blocks });
+    // FAMILY's second page: Meals (Mealie) in place of verses, only when Mealie or its demo is on.
+    const meals = mealieWanted() ? { meals: true as const } : {};
+    return json({ today: today.toISOString(), tz: houseTimeZone(), season, branding: readBranding(), layout, house_view, ...meals, blocks });
   }
 
   if (path.startsWith('/api/panel/m/')) {

@@ -3,8 +3,9 @@
  * list, read from a self-hosted Mealie (https://mealie.io) for the week-layout
  * home board (BURROW_WALL_LAYOUT=week).
  *
- * Read-only. The wall never writes to Mealie from here: meal plans and lists
- * are kept in Mealie itself (or by an agent with its own Mealie token).
+ * Read-only. The wall never writes to Mealie from here; FAMILY → Meals
+ * (./meals.ts) has its own guarded write routes, which drop this cache after
+ * each write so the home board catches up.
  *
  *   BURROW_MEALIE_URL            e.g. http://10.27.24.90:9925 (no trailing slash needed)
  *   BURROW_MEALIE_TOKEN          a Mealie API token (user profile → API Tokens)

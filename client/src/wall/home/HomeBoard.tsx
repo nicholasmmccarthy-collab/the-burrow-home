@@ -7,6 +7,7 @@ import { MusicCard } from './MusicCard.tsx';
 import { TasksCard } from './TasksCard.tsx';
 import { PhotoCard } from './PhotoCard.tsx';
 import { VerseCard } from './VerseCard.tsx';
+import { FAMILY_MEALS_SUB } from '../meals/meals.ts';
 import { Dock, HOUSE_DASH_SUB } from './Dock.tsx';
 import { wallPlacesOn, wallPlacesToday, WallPlacesShown, type WallPlaceId } from './places.ts';
 import { NoteSlip } from '../note/NoteSlip.tsx';
@@ -94,7 +95,7 @@ function ClassicHomeBoard({ panel, now, lost, music, onDoor, onRing, onMemories,
       {shown.includes('note') ? <div className="wall-place" data-place="note"><NoteSlip note={blocks?.owlery?.note} onOpen={() => onNote?.()} /></div> : null}
       <PhotoCard block={blocks?.pensieve} index={turn} onOpen={onMemories} />
       <VerseCard verse={blocks?.scriptorium?.verse} bread={blocks?.devotions} />
-      <Dock onDoor={onDoor} pat={pat} houseSub={panel?.house_view === 'dash' ? HOUSE_DASH_SUB : undefined} />
+      <Dock onDoor={onDoor} pat={pat} houseSub={panel?.house_view === 'dash' ? HOUSE_DASH_SUB : undefined} familySub={panel?.meals ? FAMILY_MEALS_SUB : undefined} />
     </div>
     </WallPlacesShown.Provider>
   );

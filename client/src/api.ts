@@ -1737,6 +1737,16 @@ export type HouseAircon = {
   current: number | null; target: number | null; min: number; max: number; step: number;
   modes: string[]; fan: string | null; since: string | null;
 };
+/** FAMILY → Meals (server/modules/grocery/meals.ts). */
+export type MealSlotName = 'lunch' | 'dinner';
+export type MealEntry = { id: string; recipeId: string | null; slug: string | null; name: string; image: boolean };
+export type MealsDay = { day: string; lunch: MealEntry[]; dinner: MealEntry[] };
+export type MealsWeek = { source: 'mealie' | 'demo'; today: string; days: MealsDay[] };
+export type RecipeCard = { id: string; slug: string; name: string; minutes: number | null; time: string | null; image: boolean; lastMade: string | null };
+export type Recipe = RecipeCard & { servings: string | null; prep: string | null; cook: string | null; ingredients: string[]; steps: string[] };
+export type RecipePage = { items: RecipeCard[]; page: number; pages: number; total: number };
+export type RecipeFilter = 'all' | 'quick' | 'stale';
+
 export type HouseDash = {
   source: 'home-assistant' | 'demo' | 'none';
   aircons: HouseAircon[];
@@ -3717,6 +3727,18 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ entity_id, ...change }),
     }),
+  panelMealsWeek: () => call<MealsWeek>('/api/panel/m/grocery/meals/week'),
+  panelMealsRecipes: (q: string, page: number, filter: RecipeFilter) =>
+    call<RecipePage>(`/api/panel/m/grocery/meals/recipes?${new URLSearchParams({ q, page: String(page), filter })}`),
+  panelMealsRecipe: (slug: string) => call<Recipe>(`/api/panel/m/grocery/meals/recipe/${encodeURIComponent(slug)}`),
+  panelMealsPlan: (date: string, slot: MealSlotName, recipeId: string) =>
+    call<{ ok: boolean }>('/api/panel/m/grocery/meals/plan', { method: 'POST', body: JSON.stringify({ date, slot, recipeId }) }),
+  panelMealsChange: (entryId: string, recipeId: string) =>
+    call<{ ok: boolean }>('/api/panel/m/grocery/meals/change', { method: 'POST', body: JSON.stringify({ entryId, recipeId }) }),
+  panelMealsClear: (entryId: string) =>
+    call<{ ok: boolean }>('/api/panel/m/grocery/meals/clear', { method: 'POST', body: JSON.stringify({ entryId, confirmed: true }) }),
+  panelMealsShopping: (recipeId: string) =>
+    call<{ ok: boolean; added: number | null }>('/api/panel/m/grocery/meals/shopping', { method: 'POST', body: JSON.stringify({ recipeId }) }),
   panelHouseLock: () =>
     call<{ ok: boolean; message?: string }>('/api/panel/m/map/house/lock', { method: 'POST', body: '{}' }),
   /** The kitchen wall's music (run ISA burrow-wall-command-center F5): every room and everyone's hearted lists. */
@@ -3753,6 +3775,8 @@ export const api = {
       tz?: string;
       /** BURROW_HOUSE_VIEW: the House door opens the Map, or the plain Home Assistant dashboard. */
       house_view?: 'map' | 'dash';
+      /** FAMILY's second page is Meals (Mealie) in place of verses; absent means verses. */
+      meals?: true;
       blocks: {
         christmas?: ChristmasPanelBlock;
         scriptorium?: { people: PanelProgress[]; verse: { reference: string; text: string } | null };

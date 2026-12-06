@@ -16,12 +16,20 @@ import { TellyPanelSection } from '../../screens/Panel.tsx';
 import { zoneWallScreen, type ZoneWallScreen } from '../../zone-mode.ts';
 import type { WallPanel } from '../contract.ts';
 import { WallFit } from './WallFit.tsx';
+import { WallMeals } from '../meals/WallMeals.tsx';
+import { FAMILY_MEALS_SUB } from '../meals/meals.ts';
 import { WallViewBar, type WallPage } from './WallViewBar.tsx';
 import type { WallAutoView } from './auto-view.ts';
 
 export const FAMILY_PAGES: readonly WallPage[] = [
   { id: 'tasks', label: 'Tasks' },
   { id: 'more', label: 'Verses · typing · TV' },
+];
+
+/** With Mealie on (`panel.meals`), the second page is Meals in place of verses, typing and the Telly. */
+export const FAMILY_MEALS_PAGES: readonly WallPage[] = [
+  { id: 'tasks', label: 'Tasks' },
+  { id: 'meals', label: 'Meals' },
 ];
 
 /**
@@ -94,10 +102,11 @@ export function WallFamily({
   // What the mounted board last reported; an unmounted board reports nothing, so it holds no takeover.
   const kind = board ? zone : 'normal';
   const zoneOn = kind !== 'normal';
-  const shown = zoneOn ? 'tasks' : page;
+  const meals = panel.meals === true;
+  const shown = zoneOn ? 'tasks' : meals && page === 'more' ? 'meals' : !meals && page === 'meals' ? 'more' : page;
   return (
     <div className={`wall-family${zoneOn ? ' is-zone' : ''}`} data-zone={kind}>
-      {zoneOn ? null : <WallViewBar door="family" onHome={onHome} pages={FAMILY_PAGES} page={shown} onPage={setPage} />}
+      {zoneOn ? null : <WallViewBar door="family" onHome={onHome} pages={meals ? FAMILY_MEALS_PAGES : FAMILY_PAGES} page={shown} onPage={setPage} sub={meals ? FAMILY_MEALS_SUB : undefined} />}
       <div className="wall-view-body wall-family-tasks" hidden={shown !== 'tasks'}>
         {board ? (
           <TasksWall
@@ -111,7 +120,12 @@ export function WallFamily({
           />
         ) : <p className="wall-pane-empty">No task lists are on the wall today.</p>}
       </div>
-      <div className="wall-view-body wall-family-more" hidden={shown !== 'more'}>
+      {meals ? (
+        <div className="wall-view-body wall-family-meals" hidden={shown !== 'meals'}>
+          <WallMeals active={shown === 'meals'} />
+        </div>
+      ) : null}
+      {meals ? null : <div className="wall-view-body wall-family-more" hidden={shown !== 'more'}>
         <WallFit className="wall-family-verses" label="The Remembrall">
           <WallRemembrall people={blocks.scriptorium?.people ?? []} />
         </WallFit>
@@ -123,7 +137,7 @@ export function WallFamily({
             {blocks.telly ? <TellyPanelSection block={blocks.telly} /> : <p className="wall-pane-empty">The Telly is not on the wall.</p>}
           </WallFit>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

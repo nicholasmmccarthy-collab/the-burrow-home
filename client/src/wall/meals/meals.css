@@ -1,0 +1,87 @@
+/*
+ * FAMILY → Meals, ported from the approved mockup (design/mockups/wall-meals.css).
+ * Tokens only; no background transitions; every control at least 64 px; text at least 20 px.
+ */
+.wall-family-meals { display: block; }
+.mm { position: relative; display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); gap: 28px; height: 100%; }
+:where(.mm) button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+:where(.mm) button:disabled { opacity: .55; cursor: default; }
+.mm-pane { position: relative; min-height: 0; overflow: clip; padding: 24px 30px; border: 2px solid var(--line); border-radius: 14px; background-color: var(--bg-2); box-shadow: var(--shadow); color: var(--on-bg); display: flex; flex-direction: column; }
+.mm-label { margin: 0 0 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font: 600 22px/1.2 var(--wall-serif); letter-spacing: .26em; text-transform: uppercase; color: var(--gold); }
+.mm-label em { font-style: italic; font-weight: 400; letter-spacing: .02em; text-transform: none; font-size: 22px; color: var(--on-bg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* the week */
+.mm-head, .mm-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.mm-head { margin-bottom: 8px; font: 600 20px/1 var(--wall-serif); letter-spacing: .2em; text-transform: uppercase; color: var(--on-bg-2); }
+.mm-rows { flex: 1; display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 10px; min-height: 0; }
+.mm-day { display: flex; flex-direction: column; justify-content: center; border-right: 2px solid color-mix(in srgb, var(--line) 45%, transparent); }
+.mm-day b { font: 600 22px/1.1 var(--wall-serif); letter-spacing: .14em; color: var(--on-bg-2); }
+.mm-day span { font-size: 34px; line-height: 1.05; color: var(--on-bg); }
+.mm-row[data-today] .mm-day b, .mm-row[data-today] .mm-day span { color: var(--gold); }
+.mm-slot { min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 14px; padding: 8px 12px; border: 2px solid color-mix(in srgb, var(--line) 55%, transparent); border-radius: 10px; background-color: color-mix(in srgb, var(--bg) 55%, var(--bg-2)); color: var(--on-bg); font-size: 24px; line-height: 1.15; text-align: left; overflow: clip; }
+.mm-slot .mm-ph, .mm-slot .mm-photo { flex: none; width: 70px; height: 70px; border-radius: 8px; }
+.mm-slot .mm-nm { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mm-slot.is-empty { justify-content: center; border-style: dashed; color: var(--on-bg-2); font-style: italic; }
+.mm-slot.is-pick { justify-content: center; border: 3px solid var(--gold); background-color: color-mix(in srgb, var(--gold) 16%, var(--bg-2)); color: var(--gold); font-style: normal; font-weight: 600; }
+
+/* photos: Mealie's picture, or a warm placeholder mixed from tokens */
+.mm-photo { display: block; object-fit: cover; pointer-events: none; }
+.mm .mm-ph { display: block; background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 70%, var(--bg)), color-mix(in srgb, var(--crimson, var(--accent)) 55%, var(--bg))); position: relative; overflow: hidden; }
+.mm .mm-ph::after { content: ""; position: absolute; inset: 22% 18%; border-radius: 50%; background: color-mix(in srgb, var(--paper, var(--surface)) 55%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--paper, var(--surface)) 25%, transparent); }
+.mm .mm-ph.mm-ph-b { background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 40%, var(--bg)), color-mix(in srgb, var(--gold) 85%, var(--bg-2))); }
+.mm .mm-ph.mm-ph-c { background: linear-gradient(135deg, color-mix(in srgb, var(--crimson, var(--accent)) 75%, var(--bg)), color-mix(in srgb, var(--gold) 50%, var(--bg))); }
+
+/* recipes */
+.mm-search { display: flex; gap: 12px; margin-bottom: 14px; }
+.mm-input { flex: 1; min-width: 0; height: 68px; padding: 0 20px; border: 2px solid var(--line); border-radius: 10px; background-color: color-mix(in srgb, var(--bg) 60%, var(--bg-2)); color: var(--on-bg); font: inherit; font-size: 26px; user-select: text; -webkit-user-select: text; }
+.mm-input::placeholder { color: var(--on-bg-2); font-style: italic; }
+.mm-chip { height: 68px; min-width: 64px; padding: 0 22px; display: flex; align-items: center; border: 2px solid var(--line); border-radius: 999px; background-color: transparent; color: var(--on-bg); font-size: 22px; white-space: nowrap; }
+.mm-chip[aria-pressed="true"] { background-color: var(--gold); color: var(--bg); font-weight: 600; }
+.mm-grid { position: relative; flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 16px; min-height: 0; }
+.mm-card { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 0; border: 2px solid color-mix(in srgb, var(--line) 55%, transparent); border-radius: 12px; overflow: hidden; background-color: color-mix(in srgb, var(--bg) 55%, var(--bg-2)); color: var(--on-bg); text-align: left; }
+.mm-card .mm-ph, .mm-card .mm-photo { flex: 1; min-height: 0; width: 100%; }
+.mm-card div { padding: 10px 14px 12px; }
+.mm-card b { display: block; font-size: 24px; font-weight: 500; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-card span { font-size: 20px; color: var(--on-bg-2); }
+.mm-none { grid-column: 1 / -1; align-self: center; text-align: center; }
+.mm-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: 22px; color: var(--on-bg-2); }
+.mm-pager { display: flex; gap: 12px; }
+.mm-btn { min-width: 72px; height: 72px; padding: 0 26px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--line); border-radius: 12px; background-color: var(--bg-2); color: var(--on-bg); font: 600 24px/1 var(--wall-serif); white-space: nowrap; }
+.mm-btn.is-primary { background-color: var(--gold); border-color: var(--gold); color: var(--bg); }
+.mm-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: -4px 0 14px; padding: 8px 8px 8px 18px; border-radius: 10px; background-color: color-mix(in srgb, var(--gold) 18%, var(--bg-2)); border: 2px solid var(--gold); font-size: 26px; color: var(--on-bg); }
+.mm-banner b { color: var(--gold); }
+
+/* the meal menu and the recipe sheet sit over the page, never past the stage */
+.mm-veil { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.mm-menu { width: 900px; padding: 30px 34px; border: 2px solid var(--line); border-radius: 16px; background-color: var(--bg-2); box-shadow: var(--shadow); color: var(--on-bg); }
+.mm-menu-name { margin: 0 0 24px; font: 600 40px/1.15 var(--wall-serif); color: var(--on-bg); }
+.mm-menu-ask { margin: 0 0 20px; font-size: 28px; }
+.mm-menu .mm-actions { justify-content: flex-start; }
+.mm-sheet { width: 100%; height: 100%; display: grid; grid-template-columns: 520px minmax(0, 1fr); gap: 34px; padding: 28px 32px; border: 2px solid var(--line); border-radius: 16px; background-color: var(--bg-2); box-shadow: var(--shadow); color: var(--on-bg); overflow: clip; }
+.mm-left { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.mm-left .mm-hero { flex: none; width: 100%; height: 330px; border-radius: 12px; }
+.mm-title { margin: 0; font: 600 42px/1.1 var(--wall-serif); color: var(--gold); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mm-meta { display: flex; gap: 18px; flex-wrap: wrap; font-size: 22px; color: var(--on-bg-2); }
+.mm-right { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
+.mm-cols { flex: 1; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 34px; min-height: 0; overflow: clip; }
+.mm-cols > div { display: flex; flex-direction: column; min-height: 0; }
+.mm-cols ul, .mm-cols ol { margin: 0; padding-left: 28px; font-size: 22px; line-height: 1.4; }
+.mm-cols li { margin-bottom: 4px; }
+.mm-step { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mm-cols .mm-pager { margin-top: auto; padding-top: 10px; }
+.mm-quiet { margin: 0; font-size: 22px; font-style: italic; color: var(--on-bg-2); }
+.mm-actions { margin-top: auto; display: flex; gap: 14px; justify-content: flex-end; flex-wrap: wrap; }
+.mm-plan { flex: none; padding: 16px 20px; border: 2px solid var(--gold); border-radius: 12px; background-color: color-mix(in srgb, var(--gold) 10%, var(--bg-2)); }
+.mm-plan p { margin: 0 0 12px; font-size: 24px; }
+.mm-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.mm-days .mm-btn { min-width: 64px; padding: 0; flex-direction: column; gap: 2px; height: 80px; font-size: 22px; }
+.mm-days .mm-btn small { font-weight: 400; font-size: 20px; color: var(--on-bg-2); }
+.mm-days .mm-btn.is-on { background-color: var(--gold); color: var(--bg); border-color: var(--gold); }
+.mm-days .mm-btn.is-on small { color: var(--bg); }
+.mm-plan-row { display: flex; gap: 12px; align-items: center; }
+.mm-plan-row .mm-btn[aria-pressed="true"] { background-color: var(--gold); color: var(--bg); }
+.mm-plan-row .mm-grow { flex: 1; }
+.mm-plan-row .is-primary { max-width: 560px; overflow: hidden; text-overflow: ellipsis; }
+
+/* the "Planned" note */
+.mm-note { position: absolute; left: 50%; bottom: 24px; z-index: 6; transform: translateX(-50%); max-width: 1200px; padding: 18px 30px; border: 2px solid var(--gold); border-radius: 12px; background-color: var(--bg-2); box-shadow: var(--shadow); color: var(--on-bg); font-size: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

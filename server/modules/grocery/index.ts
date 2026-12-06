@@ -21,6 +21,7 @@ import type {
 } from '../../module.ts';
 import { DINNER_FILE, dinnerRoutes, exportDinners, houseDayOf, insertDinners, panelDinner, readDinners } from './dinner.ts';
 import { mealieWanted, mealieWeek } from './mealie.ts';
+import { mealsPanelApi } from './meals.ts';
 
 const PANEL_ACTOR = {
   kind: 'agent',
@@ -232,6 +233,8 @@ async function panelBody(ctx: PanelApiCtx): Promise<Record<string, unknown>> {
 }
 
 async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
+  // FAMILY → Meals (Mealie): its own routes under /meals/, absent unless Mealie (or the demo) is on.
+  if (ctx.subPath.startsWith('/meals/')) return await mealsPanelApi(ctx);
   if (ctx.method === 'GET' && ctx.subPath === '/state') {
     return json(panelState(ctx.db));
   }
