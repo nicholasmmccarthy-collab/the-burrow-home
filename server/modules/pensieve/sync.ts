@@ -45,7 +45,7 @@ export type LibraryYear = { year: number; count: number };
  * first. `library` rides with the day because the same bucket read finds
  * both; a set stored before it existed reads as an empty library.
  */
-export type TodayPayload = { total: number; years: StoredYear[]; library?: LibraryYear[] };
+export type TodayPayload = { total: number; years: StoredYear[]; library?: LibraryYear[]; /** Set on a random-mode set (BURROW_PENSIEVE_MODE=random), kept for its house day. */ mode?: 'random' };
 
 type SyncRow = {
   kind: 'today' | 'people';
@@ -218,6 +218,21 @@ export function pensieveMode(env: Record<string, string | undefined> = process.e
   return env.BURROW_PENSIEVE_MODE?.trim().toLowerCase() === 'random' ? 'random' : 'today';
 }
 
+/**
+ * Today's random set when one is already stored for this house day, so the
+ * screen saver keeps one random set a day instead of a new one every poll;
+ * null when the stored set is another day's, an on-this-day set, or missing.
+ */
+export function keptRandomSet(row: { day: string | null; payload: string | null } | null, day: string): TodayPayload | null {
+  if (!row?.payload || row.day !== day) return null;
+  try {
+    const payload = JSON.parse(row.payload) as TodayPayload;
+    return payload.mode === 'random' && Array.isArray(payload.years) ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
 /** How many photos one random sync asks for: enough that the Live Photos among them fill the screen saver. */
 export const RANDOM_SIZE = 250;
 
@@ -292,7 +307,14 @@ export function syncPensieve(db: DB, at = Date.now()): Promise<SyncOutcome> {
       recordFailure(db, 'people', error, at);
     }
     try {
-      const payload = pensieveMode() === 'random' ? await pullRandom(cfg, day) : await pullToday(cfg, day);
+      let payload: TodayPayload;
+      if (pensieveMode() === 'random') {
+        // One random set a day: kept (and kept fresh) all day, a new one after midnight or when the mode was just switched on.
+        const kept = keptRandomSet(syncRow(db, 'today'), day);
+        payload = kept ?? { ...(await pullRandom(cfg, day)), mode: 'random' };
+      } else {
+        payload = await pullToday(cfg, day);
+      }
       recordGood(db, 'today', day, payload, at);
       return error
         ? { result: 'failed', day, years: payload.years.length, total: payload.total, error }

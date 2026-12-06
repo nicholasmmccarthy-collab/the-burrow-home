@@ -7,7 +7,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pensieveMode, randomPayload, RANDOM_SIZE } from '../server/modules/pensieve/sync.ts';
+import { keptRandomSet, pensieveMode, randomPayload, RANDOM_SIZE } from '../server/modules/pensieve/sync.ts';
 import type { StoredItem } from '../server/modules/pensieve/items.ts';
 import { leadCaption, leadHeadline, leadOrder, LEAD_FILL } from '../client/src/wall/front/front.ts';
 import { photoCard } from '../client/src/wall/home/photo.ts';
@@ -111,5 +111,16 @@ describe('random mode shows each photograph whole on the screen saver', () => {
     expect(lead).toContain("data-fit={whole ? 'whole' : undefined}");
     const css = readFileSync(join(import.meta.dir, '../client/src/wall/front/wall-front.css'), 'utf8');
     expect(css).toMatch(/\.wall-front-lead\[data-fit="whole"\] \.wall-front-plate img,\s*\.wall-front-lead\[data-fit="whole"\] \.wall-front-clip \{ object-fit: contain;/);
+  });
+});
+
+describe('random mode keeps one set a day', () => {
+  const set = { total: 1, years: [], mode: 'random' };
+  test("today's stored random set is kept; another day's, an on-this-day set, or none is not", () => {
+    expect(keptRandomSet({ day: '2026-12-06', payload: JSON.stringify(set) }, '2026-12-06')).toEqual(set as never);
+    expect(keptRandomSet({ day: '2026-12-05', payload: JSON.stringify(set) }, '2026-12-06')).toBeNull();
+    expect(keptRandomSet({ day: '2026-12-06', payload: JSON.stringify({ total: 1, years: [] }) }, '2026-12-06')).toBeNull();
+    expect(keptRandomSet({ day: '2026-12-06', payload: 'not json' }, '2026-12-06')).toBeNull();
+    expect(keptRandomSet(null, '2026-12-06')).toBeNull();
   });
 });
