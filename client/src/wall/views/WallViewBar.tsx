@@ -35,6 +35,8 @@ export function WallViewBar({
   onPage,
   extra,
   sub: subOverride,
+  title: titleOverride,
+  icon,
 }: {
   door: WallDoor;
   onHome: () => void;
@@ -45,8 +47,13 @@ export function WallViewBar({
   extra?: ReactNode;
   /** A door's own words under its name when it differs from the default (the House dashboard). */
   sub?: string;
+  /** A door's own name when it differs from the default (FAMILY as Meals). */
+  title?: string;
+  /** A door's own icon when it differs from the default. */
+  icon?: ReactNode;
 }) {
-  const { title, sub: defaultSub } = WALL_VIEW_TITLE[door];
+  const { title: defaultTitle, sub: defaultSub } = WALL_VIEW_TITLE[door];
+  const title = titleOverride ?? defaultTitle;
   const sub = subOverride ?? defaultSub;
   return (
     <header className={extra ? 'wall-view-bar has-extra' : 'wall-view-bar'}>
@@ -55,7 +62,7 @@ export function WallViewBar({
         <span>HOME</span>
       </button>
       <div className="wall-view-name">
-        <WallDoorIcon door={door} />
+        {icon ?? <WallDoorIcon door={door} />}
         <div>
           <h1>{title}</h1>
           <p>{sub}</p>

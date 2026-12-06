@@ -336,6 +336,11 @@ describe('the page helpers', () => {
   test('the page is shown only when the panel says meals, and never scrolls', () => {
     const family = readFileSync(join(import.meta.dir, '../client/src/wall/views/WallFamily.tsx'), 'utf8');
     expect(family).toContain("const meals = panel.meals === true;");
+    // With Mealie on the door is MEALS, opens on Meals, and lists it first.
+    expect(family).toContain("const chosen = page ?? (meals ? 'meals' : 'tasks');");
+    expect(family).toMatch(/FAMILY_MEALS_PAGES[^=]*= \[\s*\{ id: 'meals', label: 'Meals' \},\s*\{ id: 'tasks', label: 'Tasks' \}/);
+    const dock = readFileSync(join(import.meta.dir, '../client/src/wall/home/Dock.tsx'), 'utf8');
+    expect(dock).toContain("door.id === 'family' && familyMeals ? FAMILY_MEALS_TITLE : door.label");
     const css = readFileSync(join(import.meta.dir, '../client/src/wall/meals/meals.css'), 'utf8');
     expect(css).not.toMatch(/overflow(-y)?:\s*(auto|scroll)/);
     expect(css).not.toMatch(/transition:[^;]*background/);

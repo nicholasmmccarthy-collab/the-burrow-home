@@ -4,7 +4,6 @@ import type { WallDoor, WallPanel } from '../contract.ts';
 import { usePensieveTurn, wallSlides } from '../../screens/PensieveWall.tsx';
 import { WallHeader } from '../home/WallHeader.tsx';
 import { PhotoCard } from '../home/PhotoCard.tsx';
-import { FAMILY_MEALS_SUB } from '../meals/meals.ts';
 import { Dock, HOUSE_DASH_SUB } from '../home/Dock.tsx';
 import { houseDay } from '../home/header.ts';
 import { taskRings } from '../home/tasks.ts';
@@ -60,7 +59,7 @@ export function WeekHomeBoard({
         {shown.includes('note') ? <div className="wall-place" data-place="note"><NoteSlip note={blocks?.owlery?.note} onOpen={() => onNote?.()} /></div> : null}
         <PhotoCard block={blocks?.pensieve} index={turn} onOpen={onMemories} />
         <ShoppingCard mealie={mealie} />
-        <Dock onDoor={onDoor} pat={pat} houseSub={panel?.house_view === 'dash' ? HOUSE_DASH_SUB : undefined} familySub={panel?.meals ? FAMILY_MEALS_SUB : undefined} />
+        <Dock onDoor={onDoor} pat={pat} houseSub={panel?.house_view === 'dash' ? HOUSE_DASH_SUB : undefined} familyMeals={panel?.meals === true} />
       </div>
     </WallPlacesShown.Provider>
   );

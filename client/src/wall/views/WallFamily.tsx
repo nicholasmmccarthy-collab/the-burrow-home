@@ -17,7 +17,8 @@ import { zoneWallScreen, type ZoneWallScreen } from '../../zone-mode.ts';
 import type { WallPanel } from '../contract.ts';
 import { WallFit } from './WallFit.tsx';
 import { WallMeals } from '../meals/WallMeals.tsx';
-import { FAMILY_MEALS_SUB } from '../meals/meals.ts';
+import { FAMILY_MEALS_SUB, FAMILY_MEALS_TITLE } from '../meals/meals.ts';
+import { MealsDoorIcon } from '../home/Dock.tsx';
 import { WallViewBar, type WallPage } from './WallViewBar.tsx';
 import type { WallAutoView } from './auto-view.ts';
 
@@ -26,10 +27,10 @@ export const FAMILY_PAGES: readonly WallPage[] = [
   { id: 'more', label: 'Verses · typing · TV' },
 ];
 
-/** With Mealie on (`panel.meals`), the second page is Meals in place of verses, typing and the Telly. */
+/** With Mealie on (`panel.meals`), the door is MEALS: Meals first (where it opens), then Tasks; verses, typing and the Telly leave the wall. */
 export const FAMILY_MEALS_PAGES: readonly WallPage[] = [
-  { id: 'tasks', label: 'Tasks' },
   { id: 'meals', label: 'Meals' },
+  { id: 'tasks', label: 'Tasks' },
 ];
 
 /**
@@ -89,7 +90,8 @@ export function WallFamily({
   focusPerson: string | null;
 }) {
   const blocks = panel.blocks;
-  const [page, setPage] = useState('tasks');
+  // null until a page is tapped: the door opens on its first page (Meals with Mealie on, else Tasks).
+  const [page, setPage] = useState<string | null>(null);
   const [zone, setZone] = useState<ZoneWallScreen['kind']>('normal');
   const reader = useWallZone();
   // A ring tap lands on her PIN, which lives on the tasks page.
@@ -103,10 +105,11 @@ export function WallFamily({
   const kind = board ? zone : 'normal';
   const zoneOn = kind !== 'normal';
   const meals = panel.meals === true;
-  const shown = zoneOn ? 'tasks' : meals && page === 'more' ? 'meals' : !meals && page === 'meals' ? 'more' : page;
+  const chosen = page ?? (meals ? 'meals' : 'tasks');
+  const shown = zoneOn ? 'tasks' : meals && chosen === 'more' ? 'meals' : !meals && chosen === 'meals' ? 'more' : chosen;
   return (
     <div className={`wall-family${zoneOn ? ' is-zone' : ''}`} data-zone={kind}>
-      {zoneOn ? null : <WallViewBar door="family" onHome={onHome} pages={meals ? FAMILY_MEALS_PAGES : FAMILY_PAGES} page={shown} onPage={setPage} sub={meals ? FAMILY_MEALS_SUB : undefined} />}
+      {zoneOn ? null : <WallViewBar door="family" onHome={onHome} pages={meals ? FAMILY_MEALS_PAGES : FAMILY_PAGES} page={shown} onPage={setPage} sub={meals ? FAMILY_MEALS_SUB : undefined} title={meals ? FAMILY_MEALS_TITLE : undefined} icon={meals ? <MealsDoorIcon className="wall-door-icon" /> : undefined} />}
       <div className="wall-view-body wall-family-tasks" hidden={shown !== 'tasks'}>
         {board ? (
           <TasksWall

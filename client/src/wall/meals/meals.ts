@@ -14,7 +14,9 @@ export const MEALS_NOTE_MS = 3_000;
 export const MEALS_STEPS_PER_PAGE = 4;
 export const MEALS_INGREDIENTS_PER_PAGE = 12;
 /** FAMILY's sub-line on the dock and the bar when Meals replaces verses. */
-export const FAMILY_MEALS_SUB = 'tasks · meals';
+export const FAMILY_MEALS_SUB = 'meals · tasks';
+/** FAMILY's name on the dock and the bar when Meals is its first page. */
+export const FAMILY_MEALS_TITLE = 'MEALS';
 export const MEALS_PHOTO = '/api/panel/m/grocery/meals/image/';
 
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
