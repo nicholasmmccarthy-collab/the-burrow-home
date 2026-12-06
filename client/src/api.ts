@@ -3739,6 +3739,8 @@ export const api = {
     call<{ ok: boolean }>('/api/panel/m/grocery/meals/clear', { method: 'POST', body: JSON.stringify({ entryId, confirmed: true }) }),
   panelMealsShopping: (recipeId: string) =>
     call<{ ok: boolean; added: number | null }>('/api/panel/m/grocery/meals/shopping', { method: 'POST', body: JSON.stringify({ recipeId }) }),
+  /** Pat's tap on an Android wall (?assist=ha): the Burrow runs BURROW_PAT_ASSIST_SCRIPT, which opens Assist on the tablet. */
+  panelPatAssist: () => call<{ ok: boolean }>('/api/panel/m/map/pat/assist', { method: 'POST', body: '{}' }),
   panelHouseLock: () =>
     call<{ ok: boolean; message?: string }>('/api/panel/m/map/house/lock', { method: 'POST', body: '{}' }),
   /** The kitchen wall's music (run ISA burrow-wall-command-center F5): every room and everyone's hearted lists. */

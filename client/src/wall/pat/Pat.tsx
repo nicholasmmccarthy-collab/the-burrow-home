@@ -7,7 +7,6 @@
  * The look is the approved mockup's (design/wall-home-mockup.html), drawn from
  * layers painted once and moved only by transform and opacity (ISC-94).
  */
-import { ANDROID_ASSIST_LINE, androidAssistWanted, openAndroidAssist } from './android-assist.ts';
 import {
   createContext,
   useCallback,
@@ -173,12 +172,21 @@ export function patNowOf(now: PatState): PatNow {
 }
 
 /** The dock's PAT door: her orb, her name, and what she can do right now in words. */
-export function PatButton() {
+/** The line under PAT on her button when a tap opens the tablet's own assistant (the wall's `?assist=`). */
+export const PAT_ASSIST_LINE = 'tap to talk';
+
+export function PatButton({ assist = null }: { assist?: (() => Promise<void>) | null }) {
   const { state, toggle } = usePatContext();
-  // An Android wall with no voice feed of its own (?assist=android): a tap opens the tablet's Home Assistant Assist.
-  const [assist] = useState(() => typeof window !== 'undefined' && !state.wanted && androidAssistWanted(window.location.search));
-  if (assist) {
-    return <PatButtonView state={state} onTap={() => { openAndroidAssist(window as unknown as Parameters<typeof openAndroidAssist>[0]); }} line={ANDROID_ASSIST_LINE} status="ready" />;
+  const [line, setLine] = useState(PAT_ASSIST_LINE);
+  // A screen with no voice feed of its own whose wall opens the tablet's assistant instead: a tap opens it.
+  if (assist && !state.wanted) {
+    const tap = () => {
+      assist().catch(() => {
+        setLine("can't reach the house");
+        window.setTimeout(() => setLine(PAT_ASSIST_LINE), 4000);
+      });
+    };
+    return <PatButtonView state={state} onTap={tap} line={line} status="ready" />;
   }
   return <PatButtonView state={state} onTap={toggle} />;
 }

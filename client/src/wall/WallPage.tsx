@@ -1,3 +1,4 @@
+import { wallAssistTap } from './pat-assist.ts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api, call, type MapCommandResult, type MapDevice, type PensievePanelBlock, type PensieveSlide } from '../api.ts';
 import { pensieveSrc } from '../pensieve.ts';
@@ -199,6 +200,8 @@ function WallStage() {
   const [houseAnswer, setHouseAnswer] = useState<WallViewHostProps['houseAnswer']>(null);
   const [moments] = useState(createAnswerOrder);
   const [scale, setScale] = useState(1);
+  // This screen's way to open the tablet's own assistant from Pat's button (?assist=), or none.
+  const [assistTap] = useState(() => wallAssistTap(window.location.search, window as unknown as Parameters<typeof wallAssistTap>[1]));
   const lastTouch = useRef(Date.now());
   // What the stage shows as last set, written by setView and by the viewer's
   // open and close themselves, so a check made before React's next render (the
@@ -374,7 +377,7 @@ function WallStage() {
               onMemories={openMemories}
               onNote={() => setView('note')}
               under={memories !== null}
-              pat={<PatButton />}
+              pat={<PatButton assist={assistTap} />}
               places={placesOn}
             />
           )

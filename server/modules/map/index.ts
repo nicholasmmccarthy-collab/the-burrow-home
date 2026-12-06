@@ -8,6 +8,7 @@ import { badRequest, forbidden, json, notFound } from '../../lib/http.ts';
 import { now } from '../../lib/ids.ts';
 import { inNets, wallNets } from '../../lib/nets.ts';
 import { houseDashPanelApi } from './house-dash.ts';
+import { patAssistPanelApi } from './pat-assist.ts';
 import { exactKeys, fileText, jsonArray, validIso } from '../../lib/restore.ts';
 import type {
   BurrowModule,
@@ -1582,6 +1583,8 @@ async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
 
   // The House dashboard (BURROW_HOUSE_VIEW=dash): aircons, lock, doorbell; null while off.
   // Its writes (aircon, lock) check BURROW_WALL_NETS and audit(...) inside house-dash.ts.
+  const assist = await patAssistPanelApi(ctx);
+  if (assist) return assist;
   const house = await houseDashPanelApi(ctx);
   if (house) return house;
 
