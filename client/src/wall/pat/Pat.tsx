@@ -7,6 +7,7 @@
  * The look is the approved mockup's (design/wall-home-mockup.html), drawn from
  * layers painted once and moved only by transform and opacity (ISC-94).
  */
+import { ANDROID_ASSIST_LINE, androidAssistWanted, openAndroidAssist } from './android-assist.ts';
 import {
   createContext,
   useCallback,
@@ -174,12 +175,17 @@ export function patNowOf(now: PatState): PatNow {
 /** The dock's PAT door: her orb, her name, and what she can do right now in words. */
 export function PatButton() {
   const { state, toggle } = usePatContext();
+  // An Android wall with no voice feed of its own (?assist=android): a tap opens the tablet's Home Assistant Assist.
+  const [assist] = useState(() => typeof window !== 'undefined' && !state.wanted && androidAssistWanted(window.location.search));
+  if (assist) {
+    return <PatButtonView state={state} onTap={() => { openAndroidAssist(window as unknown as Parameters<typeof openAndroidAssist>[0]); }} line={ANDROID_ASSIST_LINE} status="ready" />;
+  }
   return <PatButtonView state={state} onTap={toggle} />;
 }
 
-export function PatButtonView({ state, onTap }: { state: PatState; onTap: () => void }) {
-  const status = patButtonStatus(state);
-  const line = patButtonLine(state);
+export function PatButtonView({ state, onTap, line: lineOverride, status: statusOverride }: { state: PatState; onTap: () => void; line?: string; status?: ReturnType<typeof patButtonStatus> }) {
+  const status = statusOverride ?? patButtonStatus(state);
+  const line = lineOverride ?? patButtonLine(state);
   return (
     <button
       type="button"
