@@ -52,10 +52,30 @@ function writeReloadedFor(attempt: string): void {
   try { window.sessionStorage.setItem(RELOADED_FOR, JSON.stringify(note)); } catch { /* storage refused: the reload still goes */ }
 }
 
+/**
+ * The size the page can really show. Some Android WebViews (Fully Kiosk) report
+ * a wider innerWidth than the screen on a fresh load, so take the smallest of
+ * the window, the document and the visual viewport.
+ */
+function seenSize(): { width: number; height: number } {
+  const sizes = (values: (number | undefined)[]) => Math.min(...values.filter((v): v is number => typeof v === 'number' && v > 0));
+  const root = document.documentElement;
+  const visual = window.visualViewport;
+  return {
+    width: sizes([window.innerWidth, root?.clientWidth, visual?.width]),
+    height: sizes([window.innerHeight, root?.clientHeight, visual?.height]),
+  };
+}
+
 /** The stage's scale: the 1920 by 1080 board fitted to the window from its centre, as the mockup's #stage is. */
 function stageScale(): number {
-  return Math.min(window.innerWidth / WALL_W, window.innerHeight / WALL_H) || 1;
+  const { width, height } = seenSize();
+  const scale = Math.min(width / WALL_W, height / WALL_H);
+  return Number.isFinite(scale) && scale > 0 ? scale : 1;
 }
+
+/** How often the wall re-measures as a backstop for a WebView that resizes without a resize event. */
+const REFIT_MS = 2000;
 
 /**
  * The page side of ISC-93: touch on the wall never zooms, pans, selects text,
@@ -254,8 +274,17 @@ function WallStage() {
   useLayoutEffect(() => {
     const fit = () => setScale(stageScale());
     fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    const events = ['resize', 'orientationchange', 'load', 'pageshow'];
+    for (const name of events) window.addEventListener(name, fit);
+    window.visualViewport?.addEventListener('resize', fit);
+    document.addEventListener('visibilitychange', fit);
+    const backstop = window.setInterval(fit, REFIT_MS);
+    return () => {
+      for (const name of events) window.removeEventListener(name, fit);
+      window.visualViewport?.removeEventListener('resize', fit);
+      document.removeEventListener('visibilitychange', fit);
+      window.clearInterval(backstop);
+    };
   }, []);
 
   useEffect(() => {
