@@ -346,4 +346,15 @@ describe('the page helpers', () => {
     expect(css).not.toMatch(/transition:[^;]*background/);
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });
+
+  test("THE DAY's second card is today's meals when Mealie is on and no reading plan is, and a tap opens MEALS", () => {
+    const day = readFileSync(join(import.meta.dir, '../client/src/wall/views/WallDay.tsx'), 'utf8');
+    expect(day).toContain("panel.meals === true && !blocks.devotions ?");
+    expect(day).toContain('<TodaysMeals onOpen={onMeals} />');
+    expect(day).toContain("Today's Bread is not on the wall.");
+    const host = readFileSync(join(import.meta.dir, '../client/src/wall/views/WallViewHost.tsx'), 'utf8');
+    expect(host).toContain("onMeals={onDoor ? () => onDoor('family') : undefined}");
+    const card = readFileSync(join(import.meta.dir, '../client/src/wall/meals/TodaysMeals.tsx'), 'utf8');
+    expect(card).not.toMatch(/panelMeals(Plan|Change|Clear|Shopping)/);
+  });
 });

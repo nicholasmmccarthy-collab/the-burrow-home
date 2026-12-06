@@ -26,10 +26,10 @@
 
 /* photos: Mealie's picture, or a warm placeholder mixed from tokens */
 .mm-photo { display: block; object-fit: cover; pointer-events: none; }
-.mm .mm-ph { display: block; background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 70%, var(--bg)), color-mix(in srgb, var(--crimson, var(--accent)) 55%, var(--bg))); position: relative; overflow: hidden; }
-.mm .mm-ph::after { content: ""; position: absolute; inset: 22% 18%; border-radius: 50%; background: color-mix(in srgb, var(--paper, var(--surface)) 55%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--paper, var(--surface)) 25%, transparent); }
-.mm .mm-ph.mm-ph-b { background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 40%, var(--bg)), color-mix(in srgb, var(--gold) 85%, var(--bg-2))); }
-.mm .mm-ph.mm-ph-c { background: linear-gradient(135deg, color-mix(in srgb, var(--crimson, var(--accent)) 75%, var(--bg)), color-mix(in srgb, var(--gold) 50%, var(--bg))); }
+.mm-ph { display: block; background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 70%, var(--bg)), color-mix(in srgb, var(--crimson, var(--accent)) 55%, var(--bg))); position: relative; overflow: hidden; }
+.mm-ph::after { content: ""; position: absolute; inset: 22% 18%; border-radius: 50%; background: color-mix(in srgb, var(--paper, var(--surface)) 55%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--paper, var(--surface)) 25%, transparent); }
+.mm-ph.mm-ph-b { background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 40%, var(--bg)), color-mix(in srgb, var(--gold) 85%, var(--bg-2))); }
+.mm-ph.mm-ph-c { background: linear-gradient(135deg, color-mix(in srgb, var(--crimson, var(--accent)) 75%, var(--bg)), color-mix(in srgb, var(--gold) 50%, var(--bg))); }
 
 /* recipes */
 .mm-search { display: flex; gap: 12px; margin-bottom: 14px; }
@@ -85,3 +85,17 @@
 
 /* the "Planned" note */
 .mm-note { position: absolute; left: 50%; bottom: 24px; z-index: 6; transform: translateX(-50%); max-width: 1200px; padding: 18px 30px; border: 2px solid var(--gold); border-radius: 12px; background-color: var(--bg-2); box-shadow: var(--shadow); color: var(--on-bg); font-size: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* THE DAY's meals card: today's lunch and dinner, tomorrow's dinner; every tap opens MEALS. */
+.mm-today { display: flex; flex-direction: column; gap: 16px; height: 100%; }
+.mm-today .mm-label { margin-bottom: 0; }
+:where(.mm-today) button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; text-align: left; }
+.mm-today-meal { flex: 1; min-height: 64px; display: flex; align-items: center; gap: 20px; padding: 12px; border: 2px solid color-mix(in srgb, var(--line) 55%, transparent); border-radius: 12px; background-color: color-mix(in srgb, var(--bg) 55%, var(--bg-2)); color: var(--on-bg); }
+.mm-today-meal .mm-today-photo { flex: none; width: 150px; height: 150px; border-radius: 10px; }
+.mm-today-meal.is-empty { border-style: dashed; }
+.mm-today-meal.is-empty .mm-today-name { color: var(--on-bg-2); font-style: italic; }
+.mm-today-words { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.mm-today-words b { font: 600 22px/1.1 var(--wall-serif); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+.mm-today-name { font-size: 32px; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mm-today-next { min-height: 64px; padding: 8px 4px; border: 0; background-color: transparent; color: var(--on-bg-2); font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-today-next b { color: var(--on-bg); font-weight: 500; }

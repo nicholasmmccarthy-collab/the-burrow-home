@@ -28,7 +28,7 @@ type Choosing = { day: string; slot: MealSlotName; entry: MealEntry | null };
 type Menu = { day: string; slot: MealSlotName; entry: MealEntry; confirm: boolean };
 
 /** A recipe's photo through the wall's proxy, or a warm placeholder when there is none. Mealie's picture, never a Pensieve memory. */
-function Photo({ id, has, tone = 0, className = '' }: { id: string | null; has: boolean; tone?: number; className?: string }) {
+export function Photo({ id, has, tone = 0, className = '' }: { id: string | null; has: boolean; tone?: number; className?: string }) {
   const [failed, setFailed] = useState(false);
   const shade = ['', ' mm-ph-b', ' mm-ph-c'][tone % 3];
   if (!id || !has || failed) return <span className={`mm-ph${shade} ${className}`} aria-hidden="true" />;

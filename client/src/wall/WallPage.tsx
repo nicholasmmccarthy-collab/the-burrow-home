@@ -381,6 +381,7 @@ function WallStage() {
           : (
             <WallViewHost view={view} panel={panel} panelAsked={board?.asked ?? 0} reload={reload}
               onHome={() => setView('home')}
+              onDoor={(door) => setView(door)}
               focusPerson={focusPerson}
               onMemories={openMemories}
               under={memories !== null}
