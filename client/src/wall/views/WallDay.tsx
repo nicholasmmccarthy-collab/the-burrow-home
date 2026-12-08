@@ -6,6 +6,7 @@
  * calendar block holds today only, so today is what shows (ISA decision
  * 2026-11-21 15:30; the coming days are pass 2).
  */
+import { TodaysMeals } from '../meals/TodaysMeals.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, type GroceryPanelState, type OwleryPanelBlock } from '../../api.ts';
 import { createAnswerOrder } from '../../answer-order.ts';
@@ -247,7 +248,7 @@ export function houseListBlocks({ panel, groceries, kiosk }: { panel: WallPanel;
   ];
 }
 
-export function WallDay({ panel, onMemories }: { panel: WallPanel; onMemories?: (src: string) => void }) {
+export function WallDay({ panel, onMemories, onMeals }: { panel: WallPanel; onMemories?: (src: string) => void; onMeals?: () => void }) {
   const blocks = panel.blocks;
   const turn = usePensieveTurn(wallSlides(blocks.pensieve).length);
   const groceries = useWallGroceries();
@@ -268,11 +269,16 @@ export function WallDay({ panel, onMemories }: { panel: WallPanel; onMemories?: 
             // A block for today with no photos says so in its own words; a block the wall does not hold (withheld, not read yet) is not that.
             : <p className="wall-pane-empty">The Pensieve is not on the wall today.</p>}
         </WallFit>
-        <WallFit className="wall-day-bread" label="Today's Bread">
+        {panel.meals === true && !blocks.devotions ? (
+          // With Mealie on and no reading plan, the second card is today's meals; a tap opens MEALS.
+          <WallFit className="wall-day-meals" label="Today's meals">
+            <TodaysMeals onOpen={onMeals} />
+          </WallFit>
+        ) : <WallFit className="wall-day-bread" label="Today's Bread">
           {blocks.devotions ? <BreadPanelSection bread={blocks.devotions} />
             // The house sends null when no plan is on the table; a block the wall does not hold at all (withheld, not read yet) is not that.
             : <p className="wall-pane-empty">{blocks.devotions === null ? 'No reading plan is on the table today.' : "Today's Bread is not on the wall."}</p>}
-        </WallFit>
+        </WallFit>}
       </div>
       <WallFit className="wall-day-list" label="The house list">
         {houseListBlocks({ panel, groceries, kiosk })}

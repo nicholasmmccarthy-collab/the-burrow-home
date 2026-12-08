@@ -234,7 +234,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
   const rings = board ? taskRings(board) : [];
   const headline = (
     <div className="wall-front-hl">
-      <span className="wall-front-headline">{lead ? leadHeadline(lead.shown.slide.year, now) : 'No Live Photos Today'}</span>
+      <span className="wall-front-headline">{lead ? leadHeadline(lead.shown.slide.year, now, blocks?.pensieve?.mode === 'random') : 'No Live Photos Today'}</span>
       {lead ? <span className="wall-front-byline">from the family album</span> : null}
     </div>
   );
@@ -288,7 +288,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
             {timers ? <StopOrHeadline running={timers} headline={headline} kit={kit} /> : <LiveStopOrHeadline headline={headline} kit={kit} />}
 
             {lead ? (
-              <LeadPhoto shown={lead.shown} coming={lead.coming} held={motionHeld} onOpen={onOpen} onClipFailed={onClipFailed} />
+              <LeadPhoto shown={lead.shown} coming={lead.coming} held={motionHeld} whole={blocks?.pensieve?.mode === 'random'} onOpen={onOpen} onClipFailed={onClipFailed} />
             ) : (
               <div className="wall-front-nophoto" data-front-nophoto="">
                 <p>No Live Photos from this day in earlier years</p>

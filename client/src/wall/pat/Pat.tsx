@@ -172,14 +172,28 @@ export function patNowOf(now: PatState): PatNow {
 }
 
 /** The dock's PAT door: her orb, her name, and what she can do right now in words. */
-export function PatButton() {
+/** The line under PAT on her button when a tap opens the tablet's own assistant (the wall's `?assist=`). */
+export const PAT_ASSIST_LINE = 'tap to talk';
+
+export function PatButton({ assist = null }: { assist?: (() => Promise<void>) | null }) {
   const { state, toggle } = usePatContext();
+  const [line, setLine] = useState(PAT_ASSIST_LINE);
+  // A screen with no voice feed of its own whose wall opens the tablet's assistant instead: a tap opens it.
+  if (assist && !state.wanted) {
+    const tap = () => {
+      assist().catch(() => {
+        setLine("can't reach the house");
+        window.setTimeout(() => setLine(PAT_ASSIST_LINE), 4000);
+      });
+    };
+    return <PatButtonView state={state} onTap={tap} line={line} status="ready" />;
+  }
   return <PatButtonView state={state} onTap={toggle} />;
 }
 
-export function PatButtonView({ state, onTap }: { state: PatState; onTap: () => void }) {
-  const status = patButtonStatus(state);
-  const line = patButtonLine(state);
+export function PatButtonView({ state, onTap, line: lineOverride, status: statusOverride }: { state: PatState; onTap: () => void; line?: string; status?: ReturnType<typeof patButtonStatus> }) {
+  const status = statusOverride ?? patButtonStatus(state);
+  const line = lineOverride ?? patButtonLine(state);
   return (
     <button
       type="button"

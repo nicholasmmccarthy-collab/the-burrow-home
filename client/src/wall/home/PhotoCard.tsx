@@ -50,7 +50,7 @@ export function PhotoCard({ block, index, onOpen }: {
             <span className="wall-pic-seal" aria-hidden="true" />
             <p>{view.kind === 'empty' ? view.line : 'That photo would not open.'}</p>
           </div>
-          <div className="wall-cap"><b>The Burrow</b><span>on this day</span></div>
+          <div className="wall-cap"><b>The Burrow</b><span>{block?.mode === 'random' ? 'from the album' : 'on this day'}</span></div>
         </>
       )}
     </section>

@@ -74,6 +74,8 @@ export function patFeedWanted(search: string): boolean {
 /** What the shell hands the view behind a door, or the note board. */
 export interface WallViewHostProps {
   view: WallDoor | 'note';
+  /** Opens another door from inside a door (THE DAY's meals card opens MEALS). */
+  onDoor?: (door: WallDoor) => void;
   panel: WallPanel | null;
   /**
    * When the read that brought `panel` was asked, on the page's answer-order

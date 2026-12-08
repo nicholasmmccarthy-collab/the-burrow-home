@@ -200,11 +200,13 @@ function Plate({ entry, moving, held, onClipFailed }: { entry: LeadEntry; moving
  * Pat is up, so a moving photograph holds still; a turn holds it too.
  */
 export function LeadPhoto({
-  shown, coming, held = false, onOpen, onClipFailed,
+  shown, coming, held = false, whole = false, onOpen, onClipFailed,
 }: {
   shown: LeadEntry;
   coming: LeadEntry | null;
   held?: boolean;
+  /** Random photo mode (BURROW_PENSIEVE_MODE=random): show the whole picture, letterboxed on the ink, never cropped to the frame. */
+  whole?: boolean;
   onOpen: (src: string) => void;
   onClipFailed?: (src: string) => void;
 }) {
@@ -217,6 +219,7 @@ export function LeadPhoto({
       data-front-lead=""
       data-photo-open=""
       data-turning={coming ? 'true' : undefined}
+      data-fit={whole ? 'whole' : undefined}
       aria-label={`${said}. Open this photograph in the photo viewer`}
       onClick={() => onOpen(meant.slide.src)}
     >

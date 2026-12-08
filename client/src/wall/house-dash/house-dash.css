@@ -1,0 +1,92 @@
+/*
+ * THE HOUSE as a Home Assistant dashboard (BURROW_HOUSE_VIEW=dash). Geometry
+ * from the approved mockup (var/mockup-house.html): the front door on the left
+ * (1000 px), four aircons in a 2x2 grid on the right. Tokens only; touch
+ * targets 72 px and up; no background transitions.
+ */
+.wall-hd {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1000px minmax(0, 1fr);
+  gap: 32px;
+  padding: 24px 24px 26px;
+}
+.wall-hd .wall-card { position: relative; left: auto; top: auto; width: auto; height: auto; min-height: 0; padding: 24px 28px; }
+.wall-hd .wall-label { display: flex; justify-content: space-between; align-items: baseline; margin: 0; }
+.wall-hd .wall-label em { font-style: italic; font-weight: 400; font-size: 21px; letter-spacing: .04em; text-transform: none; color: var(--ink-2); }
+.wall-hd-problem {
+  position: absolute; z-index: 2; left: 50%; top: 0; transform: translateX(-50%);
+  margin: 0; padding: 6px 24px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 22px;
+}
+
+/* ---------- buttons ---------- */
+.wall-hd-btn {
+  min-width: 72px; height: 72px; padding: 0 26px; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink);
+  font: 600 24px/1 var(--wall-serif); cursor: pointer;
+}
+.wall-hd-btn[aria-pressed="true"], .wall-hd-btn.is-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.wall-hd-btn:disabled { opacity: .45; cursor: default; }
+
+/* ---------- the front door ---------- */
+.wall-hd-door { display: flex; flex-direction: column; gap: 18px; }
+.wall-hd-cam-btn { position: relative; display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+.wall-hd-cam {
+  position: relative; width: 944px; height: 531px; overflow: hidden; border-radius: 6px;
+  background: linear-gradient(180deg, var(--wall-shade-4), var(--bg-2));
+  display: flex; align-items: center; justify-content: center;
+}
+.wall-hd-cam img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.wall-hd-cam.is-big { width: 1292px; height: 727px; }
+.wall-hd-cam-none { margin: 0; padding: 0 40px; text-align: center; font-size: 24px; font-style: italic; color: var(--on-bg-2); }
+.wall-hd-live {
+  position: absolute; left: 18px; top: 16px; padding: 4px 14px; border-radius: 999px;
+  background: var(--wall-shade-2); color: var(--on-bg); font-size: 20px; letter-spacing: .12em;
+}
+.wall-hd-live::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 10px; border-radius: 50%; background: var(--accent); }
+.wall-hd-tap {
+  position: absolute; right: 18px; bottom: 16px; height: 64px; padding: 0 26px; display: flex; align-items: center;
+  border: 2px solid var(--line); border-radius: 999px; background: var(--wall-shade-2); color: var(--on-bg); font: 22px var(--wall-serif);
+}
+.wall-hd-tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.wall-hd-tile { min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 18px 22px; border: 2px solid var(--surface-3); border-radius: 8px; }
+.wall-hd-tile h3 { margin: 0; font: 600 20px/1.2 var(--wall-serif); letter-spacing: .24em; text-transform: uppercase; color: var(--gold-ink); }
+.wall-hd-tile .wall-hd-btn { margin-top: auto; align-self: flex-start; }
+.wall-hd-state { margin: 0; font-size: 40px; line-height: 1.1; color: var(--ink); }
+.wall-hd-state small { display: block; margin-top: 6px; font-size: 21px; line-height: 1.25; color: var(--ink-2); }
+.wall-hd-state[data-locked="true"] { color: var(--accent-ink); }
+.wall-hd-quiet { font-size: 30px; color: var(--ink-2); }
+
+/* ---------- the aircons ---------- */
+.wall-hd-acs { min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 28px; }
+.wall-hd-ac { display: flex; flex-direction: column; gap: 6px; }
+.wall-hd-empty { grid-column: 1 / -1; grid-row: 1 / -1; }
+.wall-hd-empty p { font-size: 26px; color: var(--ink-2); }
+.wall-hd-now { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 0; }
+.wall-hd-now b { font-size: 84px; font-weight: 500; line-height: 1; color: var(--ink); }
+.wall-hd-now span { font-size: 22px; color: var(--ink-2); }
+.wall-hd-ac[data-off="true"] .wall-hd-now b { color: var(--ink-3); }
+.wall-hd-line { margin: 0; font-size: 24px; color: var(--ink-2); }
+.wall-hd-set { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wall-hd-step { width: 80px; padding: 0; font-size: 40px; font-weight: 400; }
+.wall-hd-target { margin: 0; text-align: center; font-size: 44px; color: var(--ink); }
+.wall-hd-target small { display: block; font-size: 20px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold-ink); }
+.wall-hd-ac[data-off="true"] .wall-hd-set { opacity: .5; }
+.wall-hd-modes { display: flex; gap: 14px; margin-top: 18px; }
+.wall-hd-modes .wall-hd-btn { flex: 1; }
+
+/* ---------- full screen / a ring ---------- */
+.wall-hd-ring {
+  position: absolute; inset: 0; z-index: 105; display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+}
+.wall-hd-ring .wall-card { position: relative; left: auto; top: auto; width: 1360px; height: auto; padding: 30px 34px; display: flex; flex-direction: column; gap: 22px; }
+.wall-hd-ring .wall-label { display: flex; justify-content: space-between; align-items: baseline; margin: 0; }
+.wall-hd-ring .wall-label em { font-style: italic; font-weight: 400; letter-spacing: .04em; text-transform: none; color: var(--ink-2); }
+.wall-hd-ring-row { display: flex; align-items: center; gap: 22px; }
+.wall-hd-ring-row .wall-hd-btn { height: 84px; padding: 0 40px; font-size: 28px; }
+.wall-hd-ring-row .wall-hd-btn:last-child { margin-left: auto; }
+.wall-hd-ring-who { margin: 0; font-size: 44px; color: var(--ink); }
+.wall-hd-ring-who small { margin-left: 18px; font-size: 24px; color: var(--ink-2); }

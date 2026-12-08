@@ -40,7 +40,7 @@ export const PENSIEVE_QUIET_SECONDS = Math.ceil(Math.max(SEARCH_DEADLINE_MS, 2 *
 /** No thumbnail, preview or face is anywhere near this; anything bigger is refused. */
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 
-type SearchPath = '/search/metadata' | '/search/smart';
+type SearchPath = '/search/metadata' | '/search/smart' | '/search/random';
 
 type ImmichRequest =
   | { method: 'GET'; path: string; range?: string | null }
@@ -196,6 +196,16 @@ export async function searchMetadataAll(cfg: ImmichConfig, body: Record<string, 
     page = answer.nextPage;
   }
   return items;
+}
+
+/**
+ * `POST /search/random`: a random handful from the whole library, for the
+ * random photo mode (BURROW_PENSIEVE_MODE=random). Immich answers with a
+ * plain list; a version that wraps it like the other searches is read too.
+ */
+export async function searchRandom(cfg: ImmichConfig, body: Record<string, unknown>, signal?: AbortSignal): Promise<unknown[]> {
+  const value = await readJson(cfg, { method: 'POST', path: '/search/random', body }, signal);
+  return Array.isArray(value) ? value : searchPage(value).items;
 }
 
 /** `POST /search/smart`: what is in the picture, in words. */

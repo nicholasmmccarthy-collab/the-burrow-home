@@ -14,7 +14,7 @@
 
 import type { DB } from '../../db.ts';
 import { dayOf, shiftDay, startOfDay, tz } from '../calendar/time.ts';
-import { ImmichError, immichConfig, listPeople, searchMetadataAll, timelineBuckets, type ImmichConfig, type TimelineBucket } from './immich.ts';
+import { ImmichError, immichConfig, listPeople, searchMetadataAll, timelineBuckets, type ImmichConfig, type TimelineBucket, searchRandom } from './immich.ts';
 import { assetPeople, rankImages, rankYear, storedItems, type PensieveStatus, type StoredItem, type StoredPerson } from './items.ts';
 import { sweepOrphans } from './cache.ts';
 import { isPensieveDemo } from '../../demo/index.ts';
@@ -45,7 +45,7 @@ export type LibraryYear = { year: number; count: number };
  * first. `library` rides with the day because the same bucket read finds
  * both; a set stored before it existed reads as an empty library.
  */
-export type TodayPayload = { total: number; years: StoredYear[]; library?: LibraryYear[] };
+export type TodayPayload = { total: number; years: StoredYear[]; library?: LibraryYear[]; /** Set on a random-mode set (BURROW_PENSIEVE_MODE=random), kept for its house day. */ mode?: 'random' };
 
 type SyncRow = {
   kind: 'today' | 'people';
@@ -208,6 +208,68 @@ export async function pullToday(cfg: ImmichConfig, day: string, zone = tz(), sig
   return { total: kept.reduce((sum, year) => sum + year.count, 0), years: kept, library: libraryYears(buckets, thisYear) };
 }
 
+/**
+ * Which photos the wall shows: `today` (on this day in earlier years, the
+ * default) or `random` (a fresh random handful from the whole library each
+ * sync), from BURROW_PENSIEVE_MODE.
+ */
+export type PensieveMode = 'today' | 'random';
+export function pensieveMode(env: Record<string, string | undefined> = process.env): PensieveMode {
+  return env.BURROW_PENSIEVE_MODE?.trim().toLowerCase() === 'random' ? 'random' : 'today';
+}
+
+/**
+ * Today's random set when one is already stored for this house day, so the
+ * screen saver keeps one random set a day instead of a new one every poll;
+ * null when the stored set is another day's, an on-this-day set, or missing.
+ */
+export function keptRandomSet(row: { day: string | null; payload: string | null } | null, day: string): TodayPayload | null {
+  if (!row?.payload || row.day !== day) return null;
+  try {
+    const payload = JSON.parse(row.payload) as TodayPayload;
+    return payload.mode === 'random' && Array.isArray(payload.years) ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
+/** How many photos one random sync asks for: enough that the Live Photos among them fill the screen saver. */
+export const RANDOM_SIZE = 250;
+
+/** A random answer laid out like a day's: one entry per year, newest first, ranked the same way. */
+export function randomPayload(items: readonly StoredItem[], library: LibraryYear[], thisYear: number): TodayPayload {
+  const byYear = new Map<number, StoredItem[]>();
+  for (const item of items) {
+    if (item.kind !== 'image' || item.year <= 1900 || item.year > thisYear) continue;
+    const list = byYear.get(item.year) ?? [];
+    list.push(item);
+    byYear.set(item.year, list);
+  }
+  const years: StoredYear[] = [...byYear].sort((a, b) => b[0] - a[0]).map(([year, list]) => {
+    const live = rankImages(list.filter((item) => Boolean(item.livePhotoVideoId))).slice(0, 24);
+    return { year, count: list.length, videos: 0, items: rankYear(list), ...(live.length ? { live } : {}) };
+  });
+  return { total: years.reduce((sum, year) => sum + year.count, 0), years, library };
+}
+
+/**
+ * A random handful of photos from the whole library (BURROW_PENSIEVE_MODE=random),
+ * stored in the same shape as a day's so every wall surface reads it unchanged.
+ * An Immich that refuses the fuller ask is asked again with the size alone.
+ */
+export async function pullRandom(cfg: ImmichConfig, day: string, signal?: AbortSignal): Promise<TodayPayload> {
+  const thisYear = Number(day.slice(0, 4));
+  const buckets = await timelineBuckets(cfg, signal);
+  let raw: unknown[];
+  try {
+    raw = await searchRandom(cfg, { size: RANDOM_SIZE, type: 'IMAGE', withExif: true, withPeople: true }, signal);
+  } catch (error) {
+    if (!(error instanceof ImmichError) || error.status !== 400) throw error;
+    raw = await searchRandom(cfg, { size: RANDOM_SIZE }, signal);
+  }
+  return randomPayload(storedItems(raw), libraryYears(buckets, thisYear), thisYear);
+}
+
 /** Named, unhidden people, in Immich's own order. */
 export async function pullPeople(cfg: ImmichConfig, signal?: AbortSignal): Promise<StoredPerson[]> {
   return assetPeople(await listPeople(cfg, signal));
@@ -245,7 +307,14 @@ export function syncPensieve(db: DB, at = Date.now()): Promise<SyncOutcome> {
       recordFailure(db, 'people', error, at);
     }
     try {
-      const payload = await pullToday(cfg, day);
+      let payload: TodayPayload;
+      if (pensieveMode() === 'random') {
+        // One random set a day: kept (and kept fresh) all day, a new one after midnight or when the mode was just switched on.
+        const kept = keptRandomSet(syncRow(db, 'today'), day);
+        payload = kept ?? { ...(await pullRandom(cfg, day)), mode: 'random' };
+      } else {
+        payload = await pullToday(cfg, day);
+      }
       recordGood(db, 'today', day, payload, at);
       return error
         ? { result: 'failed', day, years: payload.years.length, total: payload.total, error }

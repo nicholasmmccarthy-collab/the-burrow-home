@@ -33,6 +33,7 @@ import type { ExportFile, RestorePeople, Route, ViewCtx } from '../../module.ts'
 import { requireParent } from './mapping.ts';
 import * as motion from './motion.ts';
 import { isPensieveDemo } from '../../demo/index.ts';
+import { pensieveMode } from './sync.ts';
 
 export const READY: boolean = true;
 
@@ -56,6 +57,8 @@ export type FrontView = {
   rest: { from: string; to: string };
   live: motion.MotionLiveEntry[];
   weather?: FrontWeather | null;
+  /** The random photo mode: stills fill the lead behind too few ready Live Photos. */
+  stills?: true;
 };
 
 /** A time as the night hours take it: HH:MM, 00:00 to 23:45, on a quarter hour. */
@@ -91,6 +94,11 @@ export function restOf(db: DB): { from: string; to: string } {
  * making of the rest, in the background; this never waits for it.
  */
 export function panelFront(ctx: ViewCtx): FrontView | undefined {
+  const view = frontOf(ctx);
+  return view && pensieveMode() === 'random' ? { ...view, stills: true } : view;
+}
+
+function frontOf(ctx: ViewCtx): FrontView | undefined {
   if (!motion.READY) return { rest: restOf(ctx.db), live: [] };
   if (isPensieveDemo(ctx.db)) {
     return {

@@ -19,7 +19,9 @@ import type {
   RestorePeople,
   ViewCtx,
 } from '../../module.ts';
-import { DINNER_FILE, dinnerRoutes, exportDinners, insertDinners, panelDinner, readDinners } from './dinner.ts';
+import { DINNER_FILE, dinnerRoutes, exportDinners, houseDayOf, insertDinners, panelDinner, readDinners } from './dinner.ts';
+import { mealieWanted, mealieWeek } from './mealie.ts';
+import { mealsPanelApi } from './meals.ts';
 
 const PANEL_ACTOR = {
   kind: 'agent',
@@ -181,7 +183,12 @@ function panel(ctx: ViewCtx) {
   const needs = panelItems(ctx.db).length;
   // Tonight's and the next seven days' dinners (dinner.ts), only when one is set.
   const dinner = panelDinner(ctx);
-  return dinner ? { needs, dinner } : { needs };
+  const block = dinner ? { needs, dinner } : { needs };
+  // The week layout's meals and shopping list from Mealie (mealie.ts): only when
+  // Mealie is configured, or in demo mode with the week layout on. Otherwise the
+  // block stays synchronous and exactly as it was.
+  if (!mealieWanted()) return block;
+  return mealieWeek(houseDayOf(ctx.today)).then((mealie) => (mealie ? { ...block, mealie } : block));
 }
 
 function panelItems(db: DB): GroceryPanelItem[] {
@@ -226,6 +233,8 @@ async function panelBody(ctx: PanelApiCtx): Promise<Record<string, unknown>> {
 }
 
 async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
+  // FAMILY → Meals (Mealie): its own routes under /meals/, absent unless Mealie (or the demo) is on.
+  if (ctx.subPath.startsWith('/meals/')) return await mealsPanelApi(ctx);
   if (ctx.method === 'GET' && ctx.subPath === '/state') {
     return json(panelState(ctx.db));
   }

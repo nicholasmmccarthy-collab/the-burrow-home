@@ -1088,7 +1088,7 @@ describe('what it says', () => {
     expect(clipStep(loadingHeld, { kind: 'timeout' })).toBe(loadingHeld);
     // The layer hands Pat down to the photograph; the drawn clip says it is held.
     expect(source(`${FRONT_DIR}/FrontPage.tsx`)).toContain('motionHeld={patActive}');
-    expect(source(`${FRONT_DIR}/FrontPageView.tsx`)).toContain('<LeadPhoto shown={lead.shown} coming={lead.coming} held={motionHeld} onOpen={onOpen} onClipFailed={onClipFailed} />');
+    expect(source(`${FRONT_DIR}/FrontPageView.tsx`)).toContain("<LeadPhoto shown={lead.shown} coming={lead.coming} held={motionHeld} whole={blocks?.pensieve?.mode === 'random'} onOpen={onOpen} onClipFailed={onClipFailed} />");
     expect(videoTag(draw({ lead: liveLead(), motionHeld: true }))).toContain('data-front-held="true"');
     expect(videoTag(draw({ lead: liveLead() }))).not.toContain('data-front-held');
     // Reduced motion: no clip at all, read live from the system's setting.

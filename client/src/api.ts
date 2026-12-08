@@ -1720,7 +1720,41 @@ export type GroceryPanelBlock = {
   needs: number;
   /** Lane D10's: the dinners set for today and the next 7 days, by day; a day with none is absent. */
   dinner?: GroceryDinner[];
+  /** The week layout's meals and shopping list (server/modules/grocery/mealie.ts); absent unless Mealie or demo applies. */
+  mealie?: MealieBlock;
 };
+export type MealDay = { day: string; lunch: string | null; dinner: string | null };
+export type MealieShoppingItem = { id: string; text: string; checked: boolean };
+export type MealieBlock = {
+  source: 'mealie' | 'demo';
+  /** Today and the next six days, in order. */
+  meals: MealDay[];
+  shopping: { list: string | null; items: MealieShoppingItem[]; total: number } | null;
+  stale: boolean;
+};
+export type HouseAircon = {
+  id: string; name: string; available: boolean; mode: string; action: string | null;
+  current: number | null; target: number | null; min: number; max: number; step: number;
+  modes: string[]; fan: string | null; since: string | null;
+};
+/** FAMILY → Meals (server/modules/grocery/meals.ts). */
+export type MealSlotName = 'lunch' | 'dinner';
+export type MealEntry = { id: string; recipeId: string | null; slug: string | null; name: string; image: boolean };
+export type MealsDay = { day: string; lunch: MealEntry[]; dinner: MealEntry[] };
+export type MealsWeek = { source: 'mealie' | 'demo'; today: string; days: MealsDay[] };
+export type RecipeCard = { id: string; slug: string; name: string; minutes: number | null; time: string | null; image: boolean; lastMade: string | null };
+export type Recipe = RecipeCard & { servings: string | null; prep: string | null; cook: string | null; ingredients: string[]; steps: string[] };
+export type RecipePage = { items: RecipeCard[]; page: number; pages: number; total: number };
+export type RecipeFilter = 'all' | 'quick' | 'stale';
+
+export type HouseDash = {
+  source: 'home-assistant' | 'demo' | 'none';
+  aircons: HouseAircon[];
+  lock: { id: string; name: string; state: string; since: string | null } | null;
+  doorbell: { camera: string | null; name: string; last_rang: string | null; rings_today: number | null } | null;
+};
+/** The home board's layout: the original board, or the rolling 7-day week. */
+export type WallLayout = 'classic' | 'week';
 export type GroceryPanelState = {
   needs: number;
   items: GroceryPanelItem[];
@@ -2133,7 +2167,8 @@ export type PensieveWidget = {
   years: { year: number; ago: string; item: PensieveItem }[];
 };
 /** The kitchen wall: images only, each `src` a panel route for today's set. */
-export type PensieveSlide = { year: number; ago: string; people: string[]; place: string | null; src: string };
+/** `taken` is the photo's own date (YYYY-MM-DD), sent by servers that have the random photo mode. */
+export type PensieveSlide = { year: number; ago: string; people: string[]; place: string | null; src: string; taken?: string };
 /**
  * One family member wherever the wall shows a person (run ISA wall-kit F1, ISC-10, ISC-12):
  * `names` are the first name and the nicknames a parent listed, `face` a wall route to their photo or null for the letter.
@@ -2143,11 +2178,13 @@ export type WallPerson = { id: string; name: string; names: string[]; face: stri
  * The Daily Burrow's settings (F5, ISC-49, ISC-113, ISC-154): the night hours as HH:MM in the house's zone,
  * and which of today's slides move, each with its wall-only motion route.
  */
-export type PensieveFront = { rest: { from: string; to: string }; live: { src: string; motion: string; slide?: PensieveSlide }[] };
+export type PensieveFront = { rest: { from: string; to: string }; live: { src: string; motion: string; slide?: PensieveSlide }[]; /** The random photo mode: stills fill in behind too few Live Photos. */ stills?: true };
 export type PensievePanelBlock = {
   status: PensieveStatus;
   asOf: string | null;
   slides: PensieveSlide[];
+  /** BURROW_PENSIEVE_MODE: on this day (the default, also when absent) or a random handful from the whole library. */
+  mode?: 'today' | 'random';
   /** Lane C's: the eight family members in family order. */
   people?: WallPerson[];
   /** Lane F's. */
@@ -3683,6 +3720,29 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ entity_id, command }),
     }),
+  /** The House dashboard (server/modules/map/house-dash.ts; BURROW_HOUSE_VIEW=dash). */
+  panelHouse: () => call<HouseDash>('/api/panel/m/map/house'),
+  panelHouseAircon: (entity_id: string, change: { target?: number; mode?: string }) =>
+    call<{ ok: boolean; message?: string }>('/api/panel/m/map/house/aircon', {
+      method: 'POST',
+      body: JSON.stringify({ entity_id, ...change }),
+    }),
+  panelMealsWeek: () => call<MealsWeek>('/api/panel/m/grocery/meals/week'),
+  panelMealsRecipes: (q: string, page: number, filter: RecipeFilter) =>
+    call<RecipePage>(`/api/panel/m/grocery/meals/recipes?${new URLSearchParams({ q, page: String(page), filter })}`),
+  panelMealsRecipe: (slug: string) => call<Recipe>(`/api/panel/m/grocery/meals/recipe/${encodeURIComponent(slug)}`),
+  panelMealsPlan: (date: string, slot: MealSlotName, recipeId: string) =>
+    call<{ ok: boolean }>('/api/panel/m/grocery/meals/plan', { method: 'POST', body: JSON.stringify({ date, slot, recipeId }) }),
+  panelMealsChange: (entryId: string, recipeId: string) =>
+    call<{ ok: boolean }>('/api/panel/m/grocery/meals/change', { method: 'POST', body: JSON.stringify({ entryId, recipeId }) }),
+  panelMealsClear: (entryId: string) =>
+    call<{ ok: boolean }>('/api/panel/m/grocery/meals/clear', { method: 'POST', body: JSON.stringify({ entryId, confirmed: true }) }),
+  panelMealsShopping: (recipeId: string) =>
+    call<{ ok: boolean; added: number | null }>('/api/panel/m/grocery/meals/shopping', { method: 'POST', body: JSON.stringify({ recipeId }) }),
+  /** Pat's tap on an Android wall (?assist=ha): the Burrow runs BURROW_PAT_ASSIST_SCRIPT, which opens Assist on the tablet. */
+  panelPatAssist: () => call<{ ok: boolean }>('/api/panel/m/map/pat/assist', { method: 'POST', body: '{}' }),
+  panelHouseLock: () =>
+    call<{ ok: boolean; message?: string }>('/api/panel/m/map/house/lock', { method: 'POST', body: '{}' }),
   /** The kitchen wall's music (run ISA burrow-wall-command-center F5): every room and everyone's hearted lists. */
   panelMusicState: () => call<WallMusicState>('/api/panel/m/music/state'),
   panelMusicControl: (room: string, action: WallMusicAction, value?: number) =>
@@ -3711,6 +3771,14 @@ export const api = {
       /** The house season; the wall follows a parent's switch on its next read. */
       season?: SeasonPayload;
       branding?: HouseBranding;
+      /** BURROW_WALL_LAYOUT: absent on an older server, which means the original board. */
+      layout?: WallLayout;
+      /** The house's IANA time zone (BURROW_TZ), which the server always sends. */
+      tz?: string;
+      /** BURROW_HOUSE_VIEW: the House door opens the Map, or the plain Home Assistant dashboard. */
+      house_view?: 'map' | 'dash';
+      /** FAMILY's second page is Meals (Mealie) in place of verses; absent means verses. */
+      meals?: true;
       blocks: {
         christmas?: ChristmasPanelBlock;
         scriptorium?: { people: PanelProgress[]; verse: { reference: string; text: string } | null };

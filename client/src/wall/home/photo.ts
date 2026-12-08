@@ -17,10 +17,10 @@ export type PhotoView =
 export function photoCard(block: PensievePanelBlock | null | undefined, index: number): PhotoView {
   if (!block) return { kind: 'empty', line: 'The family photos are not on the wall.' };
   const slides = wallSlides(block);
-  if (slides.length === 0) return { kind: 'empty', line: statusLine(block.status, false) ?? 'No photos from this day yet.' };
+  if (slides.length === 0) return { kind: 'empty', line: statusLine(block.status, false) ?? (block.mode === 'random' ? 'No photos yet.' : 'No photos from this day yet.') };
   const at = ((index % slides.length) + slides.length) % slides.length;
   const slide = slides[at]!;
-  return { kind: 'photo', src: slide.src, caption: `On this day, ${slide.year}`, ago: slide.ago };
+  return { kind: 'photo', src: slide.src, caption: block.mode === 'random' ? `From ${slide.year}` : `On this day, ${slide.year}`, ago: slide.ago };
 }
 
 /** A photo that would not open is tried again this long after it failed. */

@@ -184,10 +184,12 @@ export function agoWords(year: number, now: Date): string {
 }
 
 /** The lead's headline: "Eight Years Ago Today". */
-export function leadHeadline(year: number, now: Date): string {
+export function leadHeadline(year: number, now: Date, random = false): string {
   const years = Number(houseDay(now).slice(0, 4)) - year;
   if (years <= 0) return 'Earlier This Year';
-  return years === 1 ? 'One Year Ago Today' : `${title(countWords(years))} Years Ago Today`;
+  // The random mode's photos are from any day of their year: no "today".
+  const today = random ? '' : ' Today';
+  return years === 1 ? `One Year Ago${today}` : `${title(countWords(years))} Years Ago${today}`;
 }
 
 /** Names as a sentence: "Cora", "Mama and Cora", "Papa, Mama and Cora". */
@@ -197,6 +199,8 @@ export function inWords(names: readonly string[]): string {
 }
 
 const MONTH_DAY = new Intl.DateTimeFormat('en-US', { timeZone: HOUSE_TZ, month: 'long', day: 'numeric' });
+/** A photo's own calendar date (noon UTC of it), read in UTC so no zone moves its day. */
+const TAKEN_DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric' });
 
 /**
  * The caption under the lead (ISC-44, ISC-130): who is in it, as the Pensieve's
@@ -206,7 +210,10 @@ const MONTH_DAY = new Intl.DateTimeFormat('en-US', { timeZone: HOUSE_TZ, month: 
  */
 export function leadCaption(slide: PensieveSlide, now: Date): { who: string | null; when: string } {
   const who = slide.people.length ? inWords(slide.people) : null;
-  const when = [`${MONTH_DAY.format(now)}, ${slide.year}`, agoWords(slide.year, now), slide.place].filter(Boolean).join(' · ');
+  // The photo's own date when the server sends it (the random mode's photos are from any day), else today's.
+  const taken = slide.taken && /^\d{4}-\d{2}-\d{2}$/.test(slide.taken) ? new Date(`${slide.taken}T12:00:00Z`) : null;
+  const day = taken ? TAKEN_DAY.format(taken) : MONTH_DAY.format(now);
+  const when = [`${day}, ${slide.year}`, agoWords(slide.year, now), slide.place].filter(Boolean).join(' · ');
   return { who, when };
 }
 
@@ -235,10 +242,10 @@ export function leadOrder(
   slides: readonly PensieveSlide[],
   front: PensieveFront | undefined,
   options: LeadOrderOptions = {},
-): { slide: PensieveSlide; motion: string }[] {
+): { slide: PensieveSlide; motion: string | null }[] {
   const now = options.now ?? Date.now();
   const bySrc = new Map(slides.map((slide) => [slide.src, slide]));
-  const out: { slide: PensieveSlide; motion: string }[] = [];
+  const out: { slide: PensieveSlide; motion: string | null }[] = [];
   const seen = new Set<string>();
   for (const entry of front?.live ?? []) {
     const motion = entry.motion;
@@ -251,8 +258,20 @@ export function leadOrder(
     seen.add(slide.src);
     out.push({ slide, motion });
   }
+  // In the random photo mode (`front.stills`), too few ready Live Photo clips (none
+  // at all without ffmpeg) let the set's stills fill in, each drifting as a still
+  // always does. On this day keeps the Live Photos-only front page.
+  for (const slide of front?.stills ? slides : []) {
+    if (out.length >= LEAD_FILL) break;
+    if (seen.has(slide.src) || !pensieveSrc(slide.src)?.startsWith('/api/panel/m/pensieve/')) continue;
+    seen.add(slide.src);
+    out.push({ slide, motion: null });
+  }
   return out;
 }
+
+/** The lead photographs the front page turns through at least, stills filling in behind the Live Photos. */
+export const LEAD_FILL = 12;
 
 // ---------------------------------------------------------------- the news
 
@@ -277,11 +296,21 @@ export function aheadHeadline(count: number): string {
   return count === 1 ? 'One More Thing Today' : `${title(countWords(count))} More Things Today`;
 }
 
-/** Whether the calendar's news can be printed as today's: it is here, it is today's, and every feed is in step. */
+/**
+ * Whether the calendar's news can be printed as today's: it is here, it is
+ * today's, and every feed the house actually set up is in step. The view's own
+ * `stale` counts too, except when the only stale feeds are ones the house never
+ * set up (a house with no work calendar has one, `not_connected` and so stale
+ * for ever), which would otherwise keep a healthy family calendar off the page.
+ */
 export function calendarHeard(calendar: CalendarDayView | null | undefined, now: Date): boolean {
   if (!calendar || calendar.date !== houseDay(now)) return false;
-  const wired = (calendar.feeds ?? []).filter((feed) => feed.state !== 'not_connected');
-  return wired.length > 0 && !calendar.stale && wired.every((feed) => feed.state === 'connected' && !feed.stale);
+  const feeds = calendar.feeds ?? [];
+  const wired = feeds.filter((feed) => feed.state !== 'not_connected');
+  const staleFeeds = feeds.filter((feed) => feed.stale);
+  const onlyUnwiredStale = staleFeeds.length > 0 && staleFeeds.every((feed) => feed.state === 'not_connected');
+  const viewStale = calendar.stale && !onlyUnwiredStale;
+  return wired.length > 0 && !viewStale && wired.every((feed) => feed.state === 'connected' && !feed.stale);
 }
 
 /** When the calendar was last heard from, in the house's clock, or null. */
